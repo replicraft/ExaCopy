@@ -112,7 +112,9 @@ impl PublishedPin {
 			&self.file,
 		] {
 			if mount_id(file)? != mount
-				|| unique_mount_id(file).map_err(io::Error::other)? != self.unique_mount
+				|| unique_mount_id(file)
+					.map_err(|cause| StageError::System(io::Error::other(cause)))?
+					!= self.unique_mount
 			{
 				return Err(StageError::IdentityChanged);
 			}

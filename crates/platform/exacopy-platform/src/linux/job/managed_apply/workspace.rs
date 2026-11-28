@@ -210,7 +210,7 @@ impl GuardedJournalDirectory for ManagedJournal<'_> {
 		&self,
 		admission: &impl LocalApplyAdmission,
 	) -> Result<Self::Segment, StageError> {
-		self.0.create_first_segment_admitted(admission)
+		GuardedJournalDirectory::create_first_segment_admitted(&self.0, admission)
 	}
 
 	fn sync_journal_admitted(

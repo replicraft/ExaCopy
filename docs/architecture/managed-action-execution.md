@@ -150,6 +150,17 @@ including failures.
 [Journal inventory](../../crates/storage/exacopy-journal/verification/obligations.toml) ·
 [SDK inventory](../../apps/exacopy-cli/verification/obligations.toml)
 
+The first integrated `d16c8cf` Linux run stopped before executing the new
+SDK controls: one journal delegation selected an inherent method instead
+of its guarded trait, and four native error conversions did not compile.
+The default Linux and macOS suites passed, including all ten portable
+managed-writer controls. The existing held-ext4 component also passed its
+literal closeout and parent-refusal cases under synthetic authority.
+The adapter repairs preserve the original guards and error causes; their
+new-feature compilation and execution remain pending a subsequent run.
+[Initial native evidence](https://github.com/replicraft/ExaCopy/actions/runs/46196873040/artifacts/15283954385) ·
+[Held-ext4 component](https://github.com/replicraft/ExaCopy/actions/runs/46196873150)
+
 Linux x86-64 CI can run the byte oracles and ineligible-profile refusals.
 Positive native execution requires the exact selected ARM64 image and root
 mount, independent operational enrollment and issuer, and a reviewed

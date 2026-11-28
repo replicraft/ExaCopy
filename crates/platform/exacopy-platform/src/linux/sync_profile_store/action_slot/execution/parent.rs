@@ -92,14 +92,14 @@ impl<'held> MutableActionScope<'held> {
 			|| expected.unique_mount != selection.unique_mount
 			|| !expected
 				.parent
-				.matches(file_identity(&self.parent).map_err(Error::Io)?)
-			|| !expected
-				.profile
-				.matches(file_identity(&slot.record.lease).map_err(Error::Io)?)
-			|| !expected
-				.selector
-				.matches(file_identity(self.selector.retained_fd()).map_err(Error::Io)?)
-		{
+				.matches(file_identity(&self.parent).map_err(|cause| Error::Io(cause.into()))?)
+			|| !expected.profile.matches(
+				file_identity(&slot.record.lease).map_err(|cause| Error::Io(cause.into()))?,
+			)
+			|| !expected.selector.matches(
+				file_identity(self.selector.retained_fd())
+					.map_err(|cause| Error::Io(cause.into()))?,
+			) {
 			return Err(Error::EnvironmentChanged);
 		}
 		let parent = self.parent.as_fd();

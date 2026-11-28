@@ -4,7 +4,6 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use exacopy_endpoint::ReadView as _;
 use exacopy_endpoint::linux_copy::CopySourceRoot as _;
-use exacopy_endpoint::linux_staging::StagingSource as _;
 
 use super::*;
 use crate::linux::{NamedReadView, ReadRoot};

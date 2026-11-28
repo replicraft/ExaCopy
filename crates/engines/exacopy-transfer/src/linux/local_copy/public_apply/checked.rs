@@ -12,7 +12,7 @@ use exacopy_endpoint::linux_job::{JobBootstrapRoot, JobWorkspace};
 use exacopy_journal::frame::{ChainHead, FrameKind};
 use exacopy_journal::{
 	DurableJournal, DurableJournalError, LinuxFileIdentity, OwnerDigest, OwnerTimestamp,
-	PublicApplyIntent, SyncedFrame,
+	PublicApplyIntent,
 };
 use exacopy_model::{CopyBinding, CopyEffect, CopyEvent};
 
