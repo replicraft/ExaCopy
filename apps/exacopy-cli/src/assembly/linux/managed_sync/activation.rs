@@ -4,17 +4,20 @@ use std::fmt;
 use std::path::Path;
 
 use ed25519_dalek::{SigningKey, VerifyingKey};
+use exacopy_endpoint::linux_copy::{CopyDestinationView, CopySourceRoot};
+use exacopy_endpoint::linux_job::JobFileIdentity;
 use exacopy_journal::{OwnerProfileId, PlanDigest};
 use exacopy_model::{SyncConflict, SyncSide};
 use exacopy_plan::{PlanBody, UnixTimestamp};
+use exacopy_platform::linux::{PublishError, ReadError, StageError};
 use exacopy_transfer::linux::sync_preview::HeldSyncPreview as _;
-use exacopy_transfer::linux::{LocalCopyPlan, PlanAttempt};
+use exacopy_transfer::linux::{LocalCopyPlan, PlanAttempt, PlanningRoots, plan_with_capabilities};
 use exacopy_transfer::sync_genesis::recreate::{
 	ExpectedRecreateExport, RecreateSourceEvidence, verify_recreate_export,
 };
 use exacopy_transfer::sync_genesis::{AuthenticatedSyncGenesis, ExpectedSyncGenesis};
 
-use super::super::{CopyRoots, LocalApplyQualificationEnrollment, plan_new_file};
+use super::super::{CopyRoots, LocalApplyQualificationEnrollment};
 use crate::sync_preview::managed_policy::{ManagedPolicyPin, decode};
 
 use super::acknowledgement::with_acknowledgement;
@@ -298,11 +301,11 @@ pub fn prepare_recreate_approval(
 	Ok(artifacts)
 }
 
-struct BoundApproval<'call, 'selection, 'input, 'operation, 'root, Clock> {
+struct BoundApproval<'call, 'selection, 'input, 'operation, 'root, Clock, S, D> {
 	selection: &'call ApprovalSelection<'selection>,
 	input: ApprovalInput<'input>,
 	operation: ApprovalOperation<'operation>,
-	roots: CopyRoots<'root>,
+	roots: PlanningRoots<'root, S, D>,
 	scratch: &'call mut [u8],
 	now: &'call Clock,
 }
@@ -312,7 +315,12 @@ struct VerifiedApproval {
 	accepted_at: UnixTimestamp,
 }
 
-impl<Clock: Fn() -> Option<UnixTimestamp>> BoundApproval<'_, '_, '_, '_, '_, Clock> {
+impl<Clock, S, D> BoundApproval<'_, '_, '_, '_, '_, Clock, S, D>
+where
+	Clock: Fn() -> Option<UnixTimestamp>,
+	S: CopySourceRoot<Error = ReadError>,
+	D: CopyDestinationView<Error = StageError>,
+{
 	fn verify(
 		self,
 		pin: &ManagedPolicyPin,
@@ -397,15 +405,20 @@ impl<Clock: Fn() -> Option<UnixTimestamp>> BoundApproval<'_, '_, '_, '_, '_, Clo
 			SyncSide::Left => candidate.roots,
 			SyncSide::Right => [candidate.roots[1], candidate.roots[0]],
 		};
-		if roots.source.identity() != source.observed_identity
-			|| roots.destination.identity() != target.observed_identity
+		if roots.source.identity() != JobFileIdentity::from(source.observed_identity)
+			|| roots.destination.identity() != JobFileIdentity::from(target.observed_identity)
 			|| roots.source_id.as_bytes() != source.child_alias.as_bytes()
 			|| roots.destination_id.as_bytes() != target.child_alias.as_bytes()
 		{
 			return Err(Error::Selection);
 		}
-		let private = plan_new_file(roots, enrollment.attempt, subject, subject)
-			.map_err(|cause| Error::Plan(Box::new(cause)))?;
+		let private = plan_with_capabilities::<_, _, PublishError>(
+			roots,
+			enrollment.attempt,
+			subject,
+			subject,
+		)
+		.map_err(|cause| Error::Plan(Box::new(cause)))?;
 		match_private(&private, enrollment, &candidate)?;
 		current.recheck_selection()?;
 		let before_approval = check_time_after(enrollment, now, checked_at)?;

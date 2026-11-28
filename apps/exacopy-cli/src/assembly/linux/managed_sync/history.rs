@@ -1,3 +1,4 @@
+use std::borrow::Borrow;
 use std::io;
 use std::num::NonZeroU16;
 
@@ -150,10 +151,12 @@ pub(super) struct HistoryCustody<'view, 'selection> {
 	pub(super) recheck_custody: &'view dyn Fn() -> Result<(), ManagedSyncPreviewError>,
 }
 
-pub(super) fn with_bound_history<'view, 'selection, T, E>(
+// Finish this read-only boundary before starting effects: its final custody
+// refusal discards the observer result rather than preserving an effect outcome.
+pub(super) fn with_bound_history<'view, 'selection, T, E, Pair>(
 	custody: HistoryCustody<'view, 'selection>,
 	recheck_roots: impl FnOnce() -> Result<[SyncHistoryLocation<'selection>; 2], E>,
-	observe_pair: impl FnOnce() -> Result<ManagedSyncPreviewPair<'view, 'selection>, E>,
+	observe_pair: impl FnOnce() -> Result<Pair, E>,
 	retain_history: bool,
 	observe: &mut Option<
 		impl FnOnce(
@@ -167,6 +170,7 @@ pub(super) fn with_bound_history<'view, 'selection, T, E>(
 where
 	'selection: 'view,
 	E: From<ManagedSyncPreviewError>,
+	Pair: Borrow<ManagedSyncPreviewPair<'view, 'selection>>,
 {
 	let HistoryCustody {
 		policy,
@@ -190,7 +194,7 @@ where
 	)?;
 	let pair = observe_pair()?;
 	let current = ManagedHistoryPreview {
-		pair: &pair,
+		pair: pair.borrow(),
 		policy,
 		identity,
 		recheck_custody,

@@ -49,6 +49,15 @@ common-parent/direct-root relationships. The fixed segment is an exact
 single-link, owner-private regular file, opened read-only without following
 links. Slot and segment ordinary and unique mount identities are checked.
 
+The private approval planner consumes read-only source and destination
+capabilities; existing SDK callers still provide their original concrete
+roots. It preserves the complete device/inode, role-alias and private Plan
+comparisons. The history helper accepts either an owned observation or a
+borrow of an already-held subject pair, retaining that pair through its
+final custody check. This read-only boundary must finish before effects:
+a late refusal discards the observer result and cannot report a known
+publication outcome.
+
 The platform serializes actual held native facts into bounded, role-separated
 preimages. The app hashes them under separate slot and segment contexts.
 Boot, namespaces, storage mount, actor, profile, slot, segment and exact raw
