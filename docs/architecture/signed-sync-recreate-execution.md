@@ -5,7 +5,7 @@ action for an owner-managed Linux subject with a CommonPresent baseline and
 one absent peer. It composes the existing checked local copy executor with
 an independent managed activation and an owner-private action journal.
 This document records the selected design direction. The execution frontend,
-effect capabilities and action records are pending. The bounded model below
+effect capabilities and durable action recording are pending. The bounded model below
 records a separate design prerequisite.
 The [read-only preparation SDK](managed-recreate-preparation.md) now defines
 the conditional approval wire and exact prepared origin. Live replay and
@@ -155,9 +155,10 @@ still pending.
 - **Live issuer and replay.** The read-only SDK defines canonical host,
   grant, executable-parent and signed activation artifacts, including
   independent digest confirmation and role separation. It also matches
-  the independently selected prepared origin. Specify kind-27/28 payloads,
-  bounds and replay grammar for the already reserved discriminants, then
-  compose the operational issuer and consuming foreground entry point.
+  the independently selected prepared origin. Private kind-27/28 payloads
+  and a [bounded historical reader](managed-action-records.md) now define
+  selected byte agreement. Compose the operational issuer and consuming
+  foreground entry point with actual append, barriers and readback.
   Select writable custody and revocation ordering. Keep these decisions
   distinct from kind 257's immutable review contract.
 

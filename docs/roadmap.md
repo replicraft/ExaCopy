@@ -99,6 +99,22 @@ The live issuer, independently current selection, durable spend, child
 provenance and action replay remain open.
 [Preparation contract](architecture/managed-recreate-preparation.md)
 
+At `c814f42`, the original native singleton and separate combined-feature
+preparation job both passed. The latter ran all five exact approval wire
+controls and the read-only native prepared selector, with all 18 selected
+source hashes matching and 16 verified process drains. Owned scratch was
+removed. The earlier `917e2ad`, `dd5d14f` and `9ad17c3` compiler failures
+remain recorded. This covers read-only preparation; live grant, current
+selector and attestation qualification remain absent.
+[Prepared component result](https://github.com/replicraft/ExaCopy/actions/runs/46179248591) ·
+[Failure history](engineering/linux-managed-sync-production.md)
+
+The next source slice adds the bounded kind-27/28 codec and a same-held
+read-only action history SDK. Its golden and native controls await the
+integrated run. It leaves the existing exact-origin preparation unchanged
+and supplies no issuer, managed child causality or recovery authority.
+[Historical records](architecture/managed-action-records.md)
+
 Local work remains source-only at the maintainer's request. Automatic CI
 provides the runtime results above. The sections below retain earlier outcomes
 and failures with their original revisions.

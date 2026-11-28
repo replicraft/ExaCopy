@@ -221,6 +221,11 @@ fn rejects_truncation_nonminimal_wrapper_unknown_features_and_trailing_bytes() {
 
 #[test]
 fn maximum_private_names_extents_and_references_fit() {
+	assert_eq!(
+		usize::from(exacopy_journal::managed_action_records::MAX_MANAGED_ACTION_RECEIPT_BYTES),
+		MAX_PUBLIC_APPLY_RECEIPT_BYTES,
+		"managed record dialect must cover the selected ordinary receipt contract"
+	);
 	let name = [0xff; MAX_UNIX_COMPONENT_BYTES];
 	let mut source = evidence(&name);
 	source.context.epoch = JournalEpoch::new(u64::MAX);

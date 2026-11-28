@@ -21,6 +21,24 @@ owner = "crates/storage/exacopy-journal/src/managed_action_prepared.rs"
 notes = "Private kind-45 origin in the common V1 journal envelope. The exact 340-byte body and sequence-one 432-byte frame bind the independently selected allocation, predecessor, review, child and native-role projections. The ordinary reader refuses kind 45. The private matcher opts in and supplies a byte boundary only. Enrollment authenticity, physical EOF, custody and barriers require separate evidence."
 
 [[contract]]
+id = "linux-managed-action-intent"
+kind = "transfer_journal"
+status = "implemented_private"
+version = "1.0"
+required_features = 0
+owner = "crates/storage/exacopy-journal/src/managed_action_records.rs"
+notes = "Kind-27 payload of 128 through 382 bytes in the common V1 envelope. Binds the independently selected claim commitment and survivor side, native identity, bounded stream evidence and raw subject. The bounded historical reader requires this record at sequence two after the exact selected kind-45 origin and joins the full independently selected claim. Encoded or matched bytes confer no confirmed intent, current approval, spend or child creation authority."
+
+[[contract]]
+id = "linux-managed-action-observed"
+kind = "transfer_journal"
+status = "implemented_private"
+version = "1.0"
+required_features = 0
+owner = "crates/storage/exacopy-journal/src/managed_action_records.rs"
+notes = "Fixed 151-byte kind-28 payload in the common V1 envelope, sequence three immediately after selected kind 27. Records the child owner, bounded v2 receipt commitment and extent, and intent/terminal heads. The reader accepts at most 1149 logical bytes, preserves verified prefixes on refusal, and supplies historical record data only. Child verification, causal parent association, physical EOF, durability and execution admission are separate."
+
+[[contract]]
 id = "linux-managed-approval-host"
 kind = "local_profile"
 status = "implemented_private"

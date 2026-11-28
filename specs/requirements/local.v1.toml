@@ -2649,3 +2649,67 @@ owner = "exacopy-cli"
 level = "documentation"
 state = "reported"
 path = "docs/architecture/managed-recreate-preparation.md"
+
+[[coverage]]
+id = "managed-sync-historical-action-records"
+status = "experimental"
+requirement_ids = ["R-272"]
+acceptance_ids = ["A-272"]
+invariant_ids = ["INV-026"]
+scope = "Private bounded kind-27/28 payloads and exact selected kind-45 origin, claim and survivor join. The Linux SDK reads the independently selected history through physical EOF under original profile, parent and slot leases, preserving replay and postflight refusals."
+limits = "Source-defined controls only. P-088 selects one literal byte specimen. Historical record agreement establishes no current selector, operational issuer, claim spend, durable intent, child provenance, recovery authority or baseline advancement. The native fixture's child facts are synthetic; integrated execution is pending."
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "obligation"
+state = "defined"
+path = "crates/storage/exacopy-journal/verification/obligations.toml"
+target = "P-088"
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "test"
+state = "defined"
+path = "crates/storage/exacopy-journal/tests/managed_action_records.rs"
+target = "managed_action_history_distinguishes_every_cut_and_trailing_byte"
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "test"
+state = "defined"
+path = "crates/storage/exacopy-journal/tests/managed_action_records.rs"
+target = "managed_action_history_refuses_exactly_resealed_phase_and_limit_changes"
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "test"
+state = "defined"
+path = "crates/storage/exacopy-journal/tests/managed_action_records.rs"
+target = "managed_action_history_rejects_foreign_valid_claims_and_child_record"
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "test"
+state = "defined"
+path = "crates/storage/exacopy-journal/tests/managed_action_records/shapes.rs"
+target = "managed_action_records_enforce_live_profile_shapes_as_historical_bytes"
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "test"
+state = "defined"
+path = "crates/storage/exacopy-journal/tests/managed_action_records/shapes.rs"
+target = "managed_action_intent_accepts_left_at_exact_source_cap_with_shortest_valid_name"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "native"
+state = "defined"
+path = "apps/exacopy-cli/tests/linux_managed_sync_production.rs"
+target = "production_managed_init_then_preview_exact_p063_history"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "documentation"
+state = "reported"
+path = "docs/architecture/managed-action-records.md"

@@ -20,6 +20,16 @@ pub(in crate::contracts) const BINDINGS: &[Binding] = &[
 		Marker::pair("VERSION_MAJOR", "VERSION_MINOR", "REQUIRED_FEATURES"),
 	),
 	Binding::new(
+		"linux-managed-action-intent",
+		"crates/storage/exacopy-journal/src/managed_action_records.rs",
+		Marker::pair("VERSION_MAJOR", "VERSION_MINOR", "REQUIRED_FEATURES"),
+	),
+	Binding::new(
+		"linux-managed-action-observed",
+		"crates/storage/exacopy-journal/src/managed_action_records.rs",
+		Marker::pair("VERSION_MAJOR", "VERSION_MINOR", "REQUIRED_FEATURES"),
+	),
+	Binding::new(
 		"linux-managed-approval-host",
 		MANAGED_APPROVAL_WIRE,
 		Marker::pair_kind_with_magic(
