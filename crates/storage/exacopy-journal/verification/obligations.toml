@@ -364,3 +364,16 @@ assumptions = [
 ]
 gates = ["rust"]
 rust = { file = "tests/managed_action_prepared.rs", test = "managed_action_prepared_matches_independent_body_frame_and_boundary", oracle = "Require byte equality with the independent 340-byte body and 432-byte common V1 frame. Match the exact sequence-one head digest and byte extent from the literal boundary input using the private origin matcher. A matched byte boundary carries no authority or durability." }
+
+[[obligation]]
+id = "P-088"
+requirement_ids = ["R-272"]
+source = "src/managed_action_records.rs"
+symbols = ["encode_managed_action_intent", "encode_managed_action_observed"]
+assumptions = [
+    "Origin, full claim, source and child record expectations are selected independently of the candidate bytes. Their signatures, native custody and actual child provenance require independent evidence.",
+    "This exact selector checks one literal origin-intent-observed chain, canonical payload encodings, selected value joins and logical byte boundaries. It establishes neither physical EOF nor barriers, current selection, spend, managed causal association or mutation authority.",
+    "The five additional ordinary Rust cases cover malformed fields, every cut, phase and chain changes, foreign valid claims and structural limits. Their outcomes are not implied by the single golden selector.",
+]
+gates = ["rust"]
+rust = { file = "tests/managed_action_records.rs", test = "managed_action_history_matches_literal_claim_intent_and_observed_chain", oracle = "Require exact kind-27 and kind-28 encodings against independent literal payloads in the 1149-byte chain. Check independently frozen claim and frame commitments and match the selected survivor, full claim and child record values. Validate its 432-byte origin and measure the 906- and 1149-byte successor boundaries in the full chain. The historical parser confers no authority." }
