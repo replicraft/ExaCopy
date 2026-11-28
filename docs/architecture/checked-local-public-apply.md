@@ -15,6 +15,16 @@ The existing [local qualification](local-public-apply-qualification.md) must
 also match the running executable, held roots, native environment and exact
 action. No operational enrollment ships with the SDK.
 
+The nominal public grant delegates to an app-private rooted implementation
+over the original capability references. It compares both exact wrapper
+addresses and role aliases when claiming the invocation. The ordinary SDK
+consumes this implementation, retaining its public grant API, clock order
+and P-082 phases. Qualification still checks the actual running image
+before invoking native admission and accepts only the existing opaque
+native eligibility. Added source controls exercise same-inode replacement
+wrappers, substituted aliases and bindings, an empty time window, and
+image refusal before native admission. Their integrated execution is pending.
+
 One mutex serializes revocation, the shared UTC high-water mark, finite
 monotonic deadline and phase transitions. The original Plan and signed
 qualification retain their exclusive UTC expiries. Each bounded private mutation

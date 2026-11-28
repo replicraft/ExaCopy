@@ -8,7 +8,8 @@ use exacopy_endpoint::linux_apply::{
 use exacopy_journal::{LinuxFileIdentity, OwnerDigest};
 use exacopy_model::CopyBinding;
 use exacopy_platform::linux::{
-	CheckedStageError, JobDirectoryCreationError, PublishError, ReadError, StageError,
+	CheckedStageError, DestinationRoot, JobDirectoryCreationError, PublishError, ReadError,
+	ReadRoot, StageError,
 };
 use exacopy_transfer::linux::{
 	CheckedApply, CheckedApplyAuthority, CheckedApplyError, CheckedApplyFence, CheckedCopyError,
@@ -16,7 +17,9 @@ use exacopy_transfer::linux::{
 };
 
 use super::super::CopyRoots;
-use super::grant::{LocalApplyEffectGuard, LocalApplyGrant, LocalApplyGrantError};
+use super::grant::{
+	LocalApplyEffectGuard, LocalApplyGrant, LocalApplyGrantError, RootedApplyGrant,
+};
 use super::qualification::{
 	QualifiedPublicApplyProposalError, RunningQualification, read_selection,
 };
@@ -103,14 +106,14 @@ pub fn apply_qualified_public_plan<'root, 'name>(
 	grant: &LocalApplyGrant<'_, 'root>,
 	scratch: &mut [u8],
 ) -> Result<CheckedApply<'name>, AppliedPublicPlanError> {
-	let apply = prepare_qualified_public_plan(roots, request, grant)?;
+	let apply = prepare_qualified_public_plan(roots, request, &grant.rooted)?;
 	apply(scratch)
 }
 
 fn prepare_qualified_public_plan<'root, 'name>(
 	roots: CopyRoots<'root>,
 	request: PublicApplyStageRequest<'_, '_, 'name>,
-	grant: &LocalApplyGrant<'_, 'root>,
+	grant: &RootedApplyGrant<'_, 'root, ReadRoot, DestinationRoot>,
 ) -> Result<
 	impl FnOnce(&mut [u8]) -> Result<CheckedApply<'name>, AppliedPublicPlanError>,
 	AppliedPublicPlanError,
@@ -139,12 +142,12 @@ fn prepare_qualified_public_plan<'root, 'name>(
 	})
 }
 
-struct Authority<'call, 'policy, 'root> {
-	grant: &'call LocalApplyGrant<'policy, 'root>,
+struct Authority<'call, 'policy, 'root, S, D> {
+	grant: &'call RootedApplyGrant<'policy, 'root, S, D>,
 	running: RunningQualification<'root>,
 }
 
-impl LocalApplyAdmission for Authority<'_, '_, '_> {
+impl<S, D> LocalApplyAdmission for Authority<'_, '_, '_, S, D> {
 	type Guard<'gate>
 		= LocalApplyEffectGuard<'gate>
 	where
@@ -155,7 +158,7 @@ impl LocalApplyAdmission for Authority<'_, '_, '_> {
 	}
 }
 
-impl CheckedApplyAuthority for Authority<'_, '_, '_> {
+impl<S, D> CheckedApplyAuthority for Authority<'_, '_, '_, S, D> {
 	type Error = LiveQualificationError;
 
 	fn observe(&self) -> Result<PublicApplyIntentObservation, Self::Error> {

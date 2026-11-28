@@ -1,15 +1,16 @@
 use std::ptr;
 
 use ed25519_dalek::VerifyingKey;
+use exacopy_endpoint::linux_copy::{CopyDestinationView, CopySourceRoot};
+use exacopy_endpoint::linux_job::JobFileIdentity;
 use exacopy_journal::{
 	ApprovedPublicPlanDigest, LinuxFileIdentity, OwnerProfileId, OwnerTimestamp, OwnerToken,
 	PlanDigest, PublicApplyBinding,
 };
 use exacopy_model::{CopyBinding, EntryId, JobId, RunEpoch, StageId};
-use exacopy_platform::linux::FileIdentity;
-use exacopy_transfer::linux::PublicApplyStageRequest;
+use exacopy_transfer::linux::{PlanningRoots, PublicApplyStageRequest};
 
-use super::{CopyRoots, LocalApplyGrantError, LocalApplyHostSelection, LocalApplyRootSelection};
+use super::{LocalApplyGrantError, LocalApplyHostSelection, LocalApplyRootSelection};
 
 pub(super) struct AttemptScope {
 	pub(super) binding: PublicApplyBinding,
@@ -24,10 +25,10 @@ pub(super) struct AttemptScope {
 }
 
 impl AttemptScope {
-	pub(super) fn capture(
+	pub(super) fn capture<S: CopySourceRoot, D: CopyDestinationView>(
 		host: &LocalApplyHostSelection<'_>,
 		approved: ApprovedPublicPlanDigest,
-		roots: CopyRoots<'_>,
+		roots: PlanningRoots<'_, S, D>,
 		request: &PublicApplyStageRequest<'_, '_, '_>,
 	) -> Result<Self, LocalApplyGrantError> {
 		use LocalApplyGrantError::Scope;
@@ -98,10 +99,10 @@ impl AttemptScope {
 		})
 	}
 
-	pub(super) fn matches(
+	pub(super) fn matches<S, D>(
 		&self,
-		selected: CopyRoots<'_>,
-		roots: CopyRoots<'_>,
+		selected: PlanningRoots<'_, S, D>,
+		roots: PlanningRoots<'_, S, D>,
 		request: &PublicApplyStageRequest<'_, '_, '_>,
 	) -> bool {
 		ptr::eq(selected.source, roots.source)
@@ -122,7 +123,7 @@ impl AttemptScope {
 fn matches_root(
 	host: LocalApplyRootSelection<'_>,
 	alias: exacopy_journal::RootCapabilityId,
-	actual: FileIdentity,
+	actual: JobFileIdentity,
 ) -> bool {
-	host.alias == alias && host.identity == LinuxFileIdentity::new(actual.device(), actual.inode())
+	host.alias == alias && host.identity == LinuxFileIdentity::new(actual.device, actual.inode)
 }

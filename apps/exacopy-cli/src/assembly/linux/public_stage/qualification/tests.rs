@@ -1,8 +1,13 @@
 use ed25519_dalek::VerifyingKey;
+use exacopy_endpoint::ReadView as _;
 use exacopy_journal::{ApplyQualificationDigest, OwnerTimestamp};
+use exacopy_platform::linux::RunningExecutable;
 
 use super::record::{Qualification, RECORD_BYTES, verify};
-use super::{LocalApplyQualificationEnrollment, QualifiedPublicApplyProposalError as Failure};
+use super::{
+	LocalApplyQualificationEnrollment, QualifiedPublicApplyProposalError as Failure,
+	RunningQualification,
+};
 
 const ATTESTOR: &str = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
 const OWNER: &str = "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c";
@@ -121,6 +126,17 @@ fn time_selection_requires_the_original_plan_and_record_windows() {
 			Err(Failure::Time)
 		));
 	}
+}
+
+#[test]
+fn wrong_running_image_refuses_before_native_root_admission() {
+	let mut record = selected(BODY, DIGEST).unwrap();
+	let image = RunningExecutable::open().expect("hold the test runner's Linux executable");
+	record.image_length = if image.length() == 1 { 2 } else { 1 };
+	assert!(matches!(
+		RunningQualification::open_with(record, |_| panic!("must reject the image first")),
+		Err(Failure::BuildMismatch)
+	));
 }
 
 fn selected(record: &str, digest: &str) -> Result<Qualification, Failure> {

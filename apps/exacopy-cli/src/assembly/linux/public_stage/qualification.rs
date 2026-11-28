@@ -6,6 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use ed25519_dalek::VerifyingKey;
 use exacopy_endpoint::ReadView as _;
+use exacopy_endpoint::linux_copy::{CopyDestinationView, CopySourceRoot};
 use exacopy_journal::{
 	ApplyCrashProfile, ApplyProcessCrashEnvironment, ApplyQualification, ApplyQualificationDigest,
 	ApprovedPublicPlanDigest, OwnerTimestamp, PublicApplyIntent,
@@ -16,8 +17,8 @@ use exacopy_platform::linux::{
 };
 use exacopy_platform::{ProtectedSnapshotError, read_protected_snapshot_into};
 use exacopy_transfer::linux::{
-	PublicApplyIntentObservation, PublicApplyIntentPreparationError, PublicApplyIntentSelection,
-	PublicApplyStageRequest, stage_public_apply_and_propose_intent,
+	PlanningRoots, PublicApplyIntentObservation, PublicApplyIntentPreparationError,
+	PublicApplyIntentSelection, PublicApplyStageRequest, stage_public_apply_and_propose_intent,
 };
 
 use super::super::{CopyRoots, running_build};
@@ -176,8 +177,8 @@ pub fn stage_qualified_public_apply<'name>(
 	proposal.map_err(|error| refused.unwrap_or_else(|| Failure::Proposal(Box::new(error))))
 }
 
-pub(super) fn read_selection(
-	roots: CopyRoots<'_>,
+pub(super) fn read_selection<S: CopySourceRoot, D: CopyDestinationView>(
+	roots: PlanningRoots<'_, S, D>,
 	enrollment: &LocalApplyQualificationEnrollment<'_>,
 	request: &PublicApplyStageRequest<'_, '_, '_>,
 ) -> Result<Qualification, QualifiedPublicApplyProposalError> {
@@ -205,6 +206,18 @@ impl<'root> RunningQualification<'root> {
 		roots: CopyRoots<'root>,
 		qualification: Qualification,
 	) -> Result<Self, QualifiedPublicApplyProposalError> {
+		Self::open_with(qualification, |environment| {
+			ProcessCrashEligibility::admit(environment, roots.source, roots.destination)
+		})
+	}
+
+	fn open_with(
+		qualification: Qualification,
+		admit_native: impl FnOnce(
+			ProcessCrashEnvironment,
+		)
+			-> Result<ProcessCrashEligibility<'root>, ProcessCrashProfileError>,
+	) -> Result<Self, QualifiedPublicApplyProposalError> {
 		use QualifiedPublicApplyProposalError as Failure;
 
 		let image = RunningExecutable::open().map_err(Failure::Executable)?;
@@ -214,12 +227,7 @@ impl<'root> RunningQualification<'root> {
 		{
 			return Err(Failure::BuildMismatch);
 		}
-		let eligible = ProcessCrashEligibility::admit(
-			qualification.environment,
-			roots.source,
-			roots.destination,
-		)
-		.map_err(Failure::Native)?;
+		let eligible = admit_native(qualification.environment).map_err(Failure::Native)?;
 		let profile = match eligible.profile_id() {
 			ProcessCrashProfileId::Arm64UbuntuExt4FixtureV1 => {
 				ApplyCrashProfile::Arm64UbuntuExt4FixtureV1
@@ -254,9 +262,9 @@ impl<'root> RunningQualification<'root> {
 	}
 }
 
-fn check_scope(
+fn check_scope<S: CopySourceRoot, D: CopyDestinationView>(
 	qualification: &Qualification,
-	roots: CopyRoots<'_>,
+	roots: PlanningRoots<'_, S, D>,
 	request: &PublicApplyStageRequest<'_, '_, '_>,
 ) -> Result<(), QualifiedPublicApplyProposalError> {
 	let source = roots.source.identity();
@@ -271,10 +279,10 @@ fn check_scope(
 		|| qualification.owner_profile != *request.profile.id.as_bytes()
 		|| qualification.source.alias != roots.source_id
 		|| qualification.destination.alias != roots.destination_id
-		|| qualification.source.inode != source.inode()
-		|| qualification.destination.inode != destination.inode()
-		|| qualification.environment.device != source.device()
-		|| qualification.environment.device != destination.device()
+		|| qualification.source.inode != source.inode
+		|| qualification.destination.inode != destination.inode
+		|| qualification.environment.device != source.device
+		|| qualification.environment.device != destination.device
 	{
 		return Err(QualifiedPublicApplyProposalError::Scope);
 	}

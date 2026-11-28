@@ -7,13 +7,15 @@ use std::time::Duration;
 use ed25519_dalek::VerifyingKey;
 use exacopy_endpoint::UnixComponent;
 use exacopy_endpoint::linux_apply::{ApplyStep, NativeRenameFacts, PublishedFacts};
+use exacopy_endpoint::linux_copy::{CopyDestinationView, CopySourceRoot};
 use exacopy_journal::frame::ChainHead;
 use exacopy_journal::{
 	ApplyQualificationDigest, ApprovedPublicPlanDigest, LinuxFileIdentity, OwnerDigest,
 	OwnerProfileId, OwnerTimestamp, PublicPlanEntryId, RootCapabilityId,
 };
 use exacopy_model::CopyBinding;
-use exacopy_transfer::linux::PublicApplyStageRequest;
+use exacopy_platform::linux::{DestinationRoot, ReadRoot};
+use exacopy_transfer::linux::{PlanningRoots, PublicApplyStageRequest};
 
 use super::super::CopyRoots;
 use super::qualification::LocalApplyQualificationEnrollment;
@@ -105,6 +107,16 @@ impl<'policy> LocalApplyIssuer<'policy> {
 		roots: CopyRoots<'root>,
 		request: &PublicApplyStageRequest<'_, '_, '_>,
 	) -> Result<LocalApplyGrant<'policy, 'root>, LocalApplyGrantError> {
+		let rooted = self.issue_rooted(confirmed, roots, request)?;
+		Ok(LocalApplyGrant { rooted })
+	}
+
+	fn issue_rooted<'root, S: CopySourceRoot, D: CopyDestinationView>(
+		self,
+		confirmed: ApprovedPublicPlanDigest,
+		roots: PlanningRoots<'root, S, D>,
+		request: &PublicApplyStageRequest<'_, '_, '_>,
+	) -> Result<RootedApplyGrant<'policy, 'root, S, D>, LocalApplyGrantError> {
 		let initial = ClockSample::now()?;
 		let scope = AttemptScope::capture(&self.host, confirmed, roots, request)?;
 		let expiry = scope
@@ -112,7 +124,7 @@ impl<'policy> LocalApplyIssuer<'policy> {
 			.expires_at
 			.ok_or(LocalApplyGrantError::Scope)?;
 		let clock = GrantClock::new(initial, self.host.duration, scope.created, expiry)?;
-		Ok(LocalApplyGrant {
+		Ok(RootedApplyGrant {
 			roots,
 			scope,
 			target: self.host.destination,
@@ -131,11 +143,7 @@ fn canonical_key(key: &VerifyingKey) -> bool {
 /// Reusing the same grant does not authorize a second attempt. Its per-effect
 /// guards and the publication transition are private to the composed SDK path.
 pub struct LocalApplyGrant<'policy, 'root> {
-	roots: CopyRoots<'root>,
-	scope: AttemptScope,
-	target: LocalApplyRootSelection<'policy>,
-	enrollment: &'policy LocalApplyQualificationEnrollment<'policy>,
-	state: Mutex<GrantState>,
+	pub(super) rooted: RootedApplyGrant<'policy, 'root, ReadRoot, DestinationRoot>,
 }
 
 impl LocalApplyGrant<'_, '_> {
@@ -144,6 +152,20 @@ impl LocalApplyGrant<'_, '_> {
 	/// Waits for an already-admitted bounded native effect. Settlement of an
 	/// already-submitted rename can continue after this call.
 	pub fn revoke(&self) {
+		self.rooted.revoke();
+	}
+}
+
+pub(super) struct RootedApplyGrant<'policy, 'root, S, D> {
+	roots: PlanningRoots<'root, S, D>,
+	scope: AttemptScope,
+	target: LocalApplyRootSelection<'policy>,
+	enrollment: &'policy LocalApplyQualificationEnrollment<'policy>,
+	state: Mutex<GrantState>,
+}
+
+impl<S, D> RootedApplyGrant<'_, '_, S, D> {
+	fn revoke(&self) {
 		if let Ok(mut state) = self.lock() {
 			state.retire(LocalApplyGrantError::Revoked);
 		}
@@ -155,7 +177,7 @@ impl LocalApplyGrant<'_, '_> {
 
 	pub(super) fn claim(
 		&self,
-		roots: CopyRoots<'_>,
+		roots: PlanningRoots<'_, S, D>,
 		request: &PublicApplyStageRequest<'_, '_, '_>,
 	) -> Result<(), LocalApplyGrantError> {
 		// Compute the bounded canonical comparisons outside the revocation lock.

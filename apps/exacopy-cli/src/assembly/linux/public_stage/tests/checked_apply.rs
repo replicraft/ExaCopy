@@ -6,7 +6,7 @@ use super::super::reconcile::reconcile_public_apply;
 use exacopy_endpoint::linux_recovery::ApplyContinuity;
 use exacopy_journal::{
 	ApplyCrashProfile, ApplyProcessCrashEnvironment, ApplyQualification, ApplyQualificationDigest,
-	OwnerTimestamp, PlanDigest,
+	JournalEntryId, OwnerTimestamp, PlanDigest, PublicApplyBinding,
 };
 use exacopy_plan::{PlanBody, UnixTimestamp};
 use exacopy_transfer::linux::{CopyProfile, PublicApplyStageRequest};
@@ -21,7 +21,8 @@ use super::super::checked::{
 	AppliedPublicPlanError, LiveQualificationError, apply_qualified_public_plan,
 };
 use super::super::grant::{
-	LocalApplyGrantError, LocalApplyHostSelection, LocalApplyIssuer, LocalApplyRootSelection,
+	LocalApplyGrant, LocalApplyGrantError, LocalApplyHostSelection, LocalApplyIssuer,
+	LocalApplyRootSelection,
 };
 use super::super::qualification::{
 	LocalApplyQualificationEnrollment, QualifiedPublicApplyProposalError,
@@ -78,7 +79,7 @@ pub(super) fn assert_unenrolled_grant_refused(
 		attestor_key: &attestor,
 	};
 	let source = fs::symlink_metadata(fixture.source()).unwrap();
-	let issue = || {
+	let issuer = || {
 		LocalApplyIssuer::from_host_selection(LocalApplyHostSelection {
 			approved_plan: binding.public_plan,
 			public_entry: binding.public_entry,
@@ -98,9 +99,27 @@ pub(super) fn assert_unenrolled_grant_refused(
 			duration: Duration::from_secs(60),
 		})
 		.unwrap()
-		.issue(binding.public_plan, roots, &request)
-		.unwrap()
 	};
+	let issue = || {
+		issuer()
+			.issue(binding.public_plan, roots, &request)
+			.unwrap()
+	};
+	// The selected expiry is exclusive. Making it the earliest permitted
+	// owner time leaves no valid clock sample, without sleeps or wall-time
+	// assumptions beyond the existing held Plan's nonempty time window.
+	let no_window = PublicApplyStageRequest {
+		profile: CopyProfile {
+			created: binding.expires_at.unwrap(),
+			..profile
+		},
+		..request
+	};
+	assert!(matches!(
+		issuer().issue(binding.public_plan, roots, &no_window),
+		Err(LocalApplyGrantError::Expired)
+	));
+	assert_substitutions_refuse(fixture, roots, &request, &issue, scratch);
 	let grant = issue();
 	assert!(matches!(
 		apply_qualified_public_plan(
@@ -144,6 +163,77 @@ pub(super) fn assert_unenrolled_grant_refused(
 	assert_eq!((source.dev(), source.ino()), (after.dev(), after.ino()));
 	assert_eq!(fs::read(fixture.source()).unwrap(), APPROVED);
 	assert_archived_preintent(fixture, roots, request, scratch);
+}
+
+fn assert_substitutions_refuse<'policy, 'root>(
+	fixture: &Fixture,
+	roots: CopyRoots<'root>,
+	request: &PublicApplyStageRequest<'_, '_, '_>,
+	issue: &impl Fn() -> LocalApplyGrant<'policy, 'root>,
+	scratch: &mut [u8],
+) {
+	let (other_source, other_destination) = fixture.open_roots();
+	assert_eq!(other_source.identity(), roots.source.identity());
+	assert_eq!(other_destination.identity(), roots.destination.identity());
+	for (substitute, altered) in [
+		(
+			CopyRoots {
+				source: &other_source,
+				..roots
+			},
+			PublicApplyStageRequest { ..*request },
+		),
+		(
+			CopyRoots {
+				destination: &other_destination,
+				..roots
+			},
+			PublicApplyStageRequest { ..*request },
+		),
+		(
+			CopyRoots {
+				source_id: roots.destination_id,
+				..roots
+			},
+			PublicApplyStageRequest { ..*request },
+		),
+		(
+			CopyRoots {
+				destination_id: roots.source_id,
+				..roots
+			},
+			PublicApplyStageRequest { ..*request },
+		),
+		(
+			roots,
+			PublicApplyStageRequest {
+				binding: PublicApplyBinding {
+					private_entry: JournalEntryId::from_bytes([0x47; 16]),
+					..request.binding
+				},
+				..*request
+			},
+		),
+	] {
+		let grant = issue();
+		assert!(matches!(
+			apply_qualified_public_plan(substitute, altered, &grant, scratch),
+			Err(AppliedPublicPlanError::Admission(
+				LiveQualificationError::Grant(LocalApplyGrantError::Scope)
+			))
+		));
+		assert!(matches!(
+			apply_qualified_public_plan(
+				roots,
+				PublicApplyStageRequest { ..*request },
+				&grant,
+				scratch
+			),
+			Err(AppliedPublicPlanError::Admission(
+				LiveQualificationError::Grant(LocalApplyGrantError::Spent)
+			))
+		));
+	}
 }
 
 fn assert_archived_preintent(
