@@ -106,6 +106,7 @@ $drained = $true
 $childAttempted = $false
 $outerAdmitted = $false
 $state = $identity
+$state.mode = if ($AdmissionOnly) { 'admission-only' } elseif ($SftpCapture) { 'sftp-capture' } else { 'bootstrap-history' }
 if ($SftpCapture) { $state.fixture_target = 'windows_sftp_capture' }
 $state.status = 'failed'
 $state.phase = 'data-volume-admission'
@@ -122,7 +123,7 @@ try {
     Confirm-ExaCopyOwnerAcl $name $owner -Root
     Confirm-StageNoResidue $name
     $evidence = $name
-    $data = Open-BootstrapHostedDataParent $repo $owner
+    $data = Open-BootstrapHostedDataParent $repo $owner $state
     $state.data_volume = $data.VolumeGuidRoot
     $state.ancestors = @($data.Ancestors.Held | ForEach-Object Identity)
     if ($AdmissionOnly) {

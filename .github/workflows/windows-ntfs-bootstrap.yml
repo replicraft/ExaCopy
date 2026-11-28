@@ -45,6 +45,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Check the owner refusal receipt with synthetic descriptors
+        shell: pwsh
+        run: ./apps/exacopy-cli/verification/windows_bootstrap/hosted_admission_controls.ps1
       - name: Admit the exact hosted job and check the existing data volume
         id: admission
         shell: pwsh

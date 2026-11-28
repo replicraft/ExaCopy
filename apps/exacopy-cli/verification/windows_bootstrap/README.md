@@ -108,7 +108,14 @@ no native bootstrap provisioning. They do not qualify the held native case.
 The separate `windows-ntfs-bootstrap.yml` workflow admits one exact canonical
 main-push job and its source, attempt and image. Its provider checks the
 checkout's existing non-system fixed-NTFS volume and keeps the native reader's
-strict ancestry policy. It changes no volume or volume ACL. The controller
+strict ancestry policy. It changes no volume or volume ACL. When the launcher
+refuses an ancestor owner, the receipt retains the normalized owner SID, the
+allowed owner roles, the selected workspace drive and the invocation mode.
+It also attempts a separate read-only observation of the selected root's
+native file identity and physical NTFS volume GUID. Null fields indicate
+unavailable root observations. The owner check uses the named ancestor's
+security descriptor. The independent root observation supplies diagnostic
+context, and the refusal grants no fixture authority. The controller
 derives a same-SID restricted primary token and checks the planned token and
 actual suspended child's session, elevation and storage privileges before
 resume. The documented process API may temporarily enable a possessed caller

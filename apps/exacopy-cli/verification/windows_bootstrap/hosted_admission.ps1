@@ -212,17 +212,34 @@ function Confirm-HostedBootstrapJob {
 }
 
 function Assert-BootstrapUpperAcl {
-    param([string] $Path, [Security.Principal.SecurityIdentifier] $Actor)
+    param([string] $Path, [Security.Principal.SecurityIdentifier] $Actor, [Collections.IDictionary] $State)
 
     # An independent launcher precheck. The platform re-observes its own
     # held native descriptors with the existing stricter binary predicate.
     $acl = [IO.FileSystemAclExtensions]::GetAccessControl([IO.DirectoryInfo]::new($Path))
     $raw = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0)
-    $trusted = @($Actor.Value, 'S-1-5-18', 'S-1-5-32-544')
-    if ($null -eq $raw.Owner) {
-        throw "Hosted bootstrap data-volume ancestor '$Path' has no owner in its security descriptor."
+    Assert-BootstrapUpperDescriptor $Path $Actor $State $raw
+}
+
+function Assert-BootstrapUpperDescriptor {
+    param([string] $Path, [Security.Principal.SecurityIdentifier] $Actor, [Collections.IDictionary] $State,
+        [Security.AccessControl.RawSecurityDescriptor] $Raw)
+
+    $trusted = [ordered]@{
+        actor = $Actor.Value
+        local_system = 'S-1-5-18'
+        builtin_administrators = 'S-1-5-32-544'
     }
-    if ($raw.Owner.Value -cnotin $trusted) {
+    $owner = if ($null -ne $Raw.Owner) { $Raw.Owner.Value }
+    if ($null -eq $owner -or $owner -cnotin $trusted.Values) {
+        $State['owner_rejection'] = [ordered]@{
+            checked_ancestor = $Path
+            observed_owner_sid = $owner
+            allowed_owner_sids = $trusted
+        }
+        if ($null -eq $owner) {
+            throw "Hosted bootstrap data-volume ancestor '$Path' has no owner in its security descriptor."
+        }
         throw "Hosted bootstrap data-volume ancestor '$Path' has an owner outside the allowed principals."
     }
     if ($null -eq $raw.DiscretionaryAcl) {
@@ -245,7 +262,7 @@ function Assert-BootstrapUpperAcl {
         }
         $access = ([long]$ace.AccessMask) -band 0xffffffffL
         if ($ace.AceQualifier -eq [Security.AccessControl.AceQualifier]::AccessAllowed -and
-            $ace.SecurityIdentifier.Value -cnotin $trusted -and
+            $ace.SecurityIdentifier.Value -cnotin $trusted.Values -and
             ($ace.AceFlags -band [Security.AccessControl.AceFlags]::InheritOnly) -eq 0 -and
             ($access -band (0xffffffffL -bxor 0xa01200afL)) -ne 0) {
             throw "Hosted bootstrap data-volume ancestor '$Path' permits competing non-actor access."
@@ -253,8 +270,28 @@ function Assert-BootstrapUpperAcl {
     }
 }
 
+function Get-BootstrapDataRootObservation {
+    param([string] $Path)
+
+    $result = [ordered]@{
+        native_file_identity = $null
+        physical_ntfs_volume_guid_root = $null
+    }
+    $root = $null
+    try {
+        $root = [ExaCopyQualification.DirectoryCustody]::HoldAncestor($Path)
+        $result.native_file_identity = [ExaCopyQualification.DirectoryCustody]::Observe($root)
+        $result.physical_ntfs_volume_guid_root = [ExaCopyQualification.ReadDiffCustody]::PhysicalNtfsRoot($root)
+    } catch {
+        # This independent read-only observation must preserve the owner refusal.
+    } finally {
+        if ($null -ne $root) { $root.Dispose() }
+    }
+    return $result
+}
+
 function Open-BootstrapHostedDataParent {
-    param([string] $Repository, [Security.Principal.SecurityIdentifier] $Actor)
+    param([string] $Repository, [Security.Principal.SecurityIdentifier] $Actor, [Collections.IDictionary] $State)
 
     $checkout = Resolve-ExaCopyWindowsPath $Repository
     if ($checkout -cne $env:GITHUB_WORKSPACE -or
@@ -263,19 +300,32 @@ function Open-BootstrapHostedDataParent {
         throw 'The canonical hosted data-volume checkout is unavailable.'
     }
     $drive = [IO.Path]::GetPathRoot($checkout)
-    if ($drive -ieq ($env:SystemDrive + '\')) { throw 'The bootstrap data drive is the system drive.' }
-    Assert-BootstrapUpperAcl $drive $Actor
-    $parent = [IO.Directory]::GetParent($checkout).FullName
-    $ancestors = New-StageAncestorCustody $parent $Actor -BeforeAdmission {
-        param($Held)
+    $systemDrive = $env:SystemDrive + '\'
+    $State['data_root_selection'] = [ordered]@{
+        method = 'canonical-workspace-drive'
+        selected_root = $drive
+        system_root = $systemDrive
+    }
+    if ($drive -ieq $systemDrive) { throw 'The bootstrap data drive is the system drive.' }
+    try {
+        Assert-BootstrapUpperAcl $drive $Actor $State
+        $parent = [IO.Directory]::GetParent($checkout).FullName
+        $ancestors = New-StageAncestorCustody $parent $Actor -BeforeAdmission {
+            param($Held)
 
-        if ($Held[0].Path -cne $drive) { throw 'Bootstrap data-volume ancestry changed.' }
-        foreach ($item in $Held) { Assert-BootstrapUpperAcl $item.Path $Actor }
-        [void][ExaCopyQualification.ReadDiffCustody]::PhysicalNtfsRoot($Held[0].Handle)
+            if ($Held[0].Path -cne $drive) { throw 'Bootstrap data-volume ancestry changed.' }
+            foreach ($item in $Held) { Assert-BootstrapUpperAcl $item.Path $Actor $State }
+            [void][ExaCopyQualification.ReadDiffCustody]::PhysicalNtfsRoot($Held[0].Handle)
+        }
+    } catch {
+        if ($State.Contains('owner_rejection')) {
+            $State['owner_rejection']['selected_root_observation'] = Get-BootstrapDataRootObservation $drive
+        }
+        throw
     }
     try {
         $volume = [ExaCopyQualification.ReadDiffCustody]::PhysicalNtfsRoot($ancestors.Held[0].Handle)
-        $system = [ExaCopyQualification.DirectoryCustody]::HoldAncestor($env:SystemDrive + '\')
+        $system = [ExaCopyQualification.DirectoryCustody]::HoldAncestor($systemDrive)
         try {
             $systemVolume = [ExaCopyQualification.ReadDiffCustody]::PhysicalNtfsRoot($system)
             if ($volume -ieq $systemVolume) { throw 'The hosted data drive aliases the system volume.' }
