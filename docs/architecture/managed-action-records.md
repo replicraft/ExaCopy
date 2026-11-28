@@ -86,10 +86,10 @@ the selected literal codec and logical boundaries, without native or
 issuer credit.
 [Exact formal record](https://github.com/replicraft/ExaCopy/actions/runs/46180372617)
 
-Live use still needs independently current admission, qualified ordinary
-authority, a durable one-use claim, same-held append and independently
-confirmed kind 27 before mkdir, and causal closeout from the same child.
-No live issuer, mutation or restart recovery is supplied here.
+The [foreground SDK](managed-action-execution.md) uses a separate
+same-held writer and independently authenticates current scope and
+qualification. The historical reader supplies no live admission, mutation
+or restart continuation.
 [Preparation](managed-recreate-preparation.md) ·
 [Claim](managed-activation-claim.md) ·
 [Execution prerequisites](signed-sync-recreate-execution.md)

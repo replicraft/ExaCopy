@@ -4,8 +4,9 @@ The default-off Linux SDK prepares and checks conditional approval artifacts
 for one reviewed create-new action. `with_scoped_prepared_recreate` lends a
 read-only observation while the original profile, live pair and selected
 action slot remain held. It creates no claim, writer, live grant or child.
-Current-selector authority, attestation qualification and baseline advancement
-remain separate, unfinished operations.
+The [foreground execution SDK](managed-action-execution.md) adds
+separate current-selection, attestation and effect checks. Baseline
+advancement remains a separate operation.
 
 Both `experimental-linux-managed-sync` and `experimental-linux-public-apply`
 are required for the application SDK. It adds no CLI execution command.
@@ -98,9 +99,9 @@ owned scratch removal were verified.
 These controls qualify neither actual current
 selection nor attestation, child execution, restart or power-loss durability.
 
-Execution still needs independently current selection and qualified ordinary
-admission, durable one-use claim creation, confirmed kind 27 before the actual
-child mkdir, phase-aware parent custody, and kind 28 from the same held child
-receipt. The [execution design](signed-sync-recreate-execution.md) retains
-those requirements. Baseline persistence and current-pointer activation
-remain separate acceptance gates.
+The [foreground execution SDK](managed-action-execution.md) checks
+independent current selection and ordinary qualification, acknowledges the
+original claim, confirms kind 27 before the actual child mkdir, and binds
+kind 28 to same-held child closeout. It requires independently qualified
+deployment and trusted one-use host admission. Baseline persistence and
+current-pointer activation remain separate acceptance gates.

@@ -2713,3 +2713,174 @@ owner = "exacopy-cli"
 level = "documentation"
 state = "reported"
 path = "docs/architecture/managed-action-records.md"
+
+[[coverage]]
+id = "managed-sync-current-and-parent-qualification"
+status = "experimental"
+requirement_ids = ["R-155", "R-272", "R-277"]
+acceptance_ids = ["A-155", "A-272", "A-277"]
+invariant_ids = ["INV-013", "INV-018", "INV-019", "INV-026", "INV-031", "INV-032"]
+scope = "The foreground SDK matches the independently retained Current selector to original held facts. A separately pinned exact parent qualification envelope binds that selector, the same selected attestor under a separate purpose, reviewed evidence and deployment, build, time and selected native identity. Ordinary child qualification is a separate conjunct."
+limits = "P-090 and P-091 specify Rust byte controls with synthetic source facts and keys. No recorded run qualifies either artifact for live admission. The exact parent profile and actual held descriptor/build checks require separate native and process-interruption evidence under independently administered operational enrollment."
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "obligation"
+state = "defined"
+path = "apps/exacopy-cli/verification/obligations.toml"
+target = "P-090"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "obligation"
+state = "defined"
+path = "apps/exacopy-cli/verification/obligations.toml"
+target = "P-091"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/managed_sync/activation/current/tests.rs"
+target = "six_raw_components_match_independent_minimum_and_maximum_extents"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/managed_sync/activation/parent_qualification/tests.rs"
+target = "child_qualification_and_wrong_parent_signing_purpose_refuse"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/managed_sync/activation/parent_qualification/tests.rs"
+target = "signed_raw_device_cannot_disagree_with_the_current_native_objects"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "documentation"
+state = "reported"
+path = "docs/architecture/managed-current-and-parent-qualification.md"
+
+[[coverage]]
+id = "managed-sync-held-action-journal-writer"
+status = "experimental"
+requirement_ids = ["R-013", "R-040", "R-272"]
+acceptance_ids = ["A-013", "A-040", "A-272"]
+invariant_ids = ["INV-003", "INV-009", "INV-013", "INV-019", "INV-026"]
+scope = "The single supplied managed segment opens at the exact matched 432-byte origin. The writer separately admits bounded canonical kind-27 and kind-28 windows, requests a file barrier and confirms exact semantic replay, EOF and cursor on that same segment. Each started failure retires its writer."
+limits = "P-089 and its separate fault controls use a scripted segment. There is no successful native effect, physical EOF, independently authenticated invocation, process-crash, or power-loss claim in the oracle. Receipt facts are synthetic."
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "obligation"
+state = "defined"
+path = "crates/storage/exacopy-journal/verification/obligations.toml"
+target = "P-089"
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "test"
+state = "defined"
+path = "crates/storage/exacopy-journal/src/durable/managed/tests/faults.rs"
+target = "managed_writer_requires_real_eof_and_semantic_readback_after_barrier"
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "test"
+state = "defined"
+path = "crates/storage/exacopy-journal/src/durable/managed/tests/faults.rs"
+target = "managed_writer_shares_write_budget_across_progress_and_refreshes_per_frame"
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "test"
+state = "defined"
+path = "crates/storage/exacopy-journal/src/durable/managed/tests/faults.rs"
+target = "managed_writer_retires_held_intent_on_failed_fresh_check_or_closeout"
+
+[[coverage.evidence]]
+owner = "exacopy-journal"
+level = "documentation"
+state = "reported"
+path = "docs/architecture/managed-action-execution.md"
+
+[[coverage]]
+id = "managed-sync-foreground-create-new"
+status = "experimental"
+requirement_ids = ["R-007", "R-008", "R-013", "R-015", "R-155", "R-272", "R-277"]
+acceptance_ids = ["A-007", "A-008", "A-013", "A-015", "A-155", "A-272", "A-277"]
+invariant_ids = ["INV-001", "INV-002", "INV-003", "INV-004", "INV-005", "INV-006", "INV-009", "INV-013", "INV-018", "INV-019", "INV-026", "INV-031", "INV-032"]
+scope = "Source-defined Linux SDK composition of original held profile SH, parent EX and action slot EX, independently selected live and qualified scope, a consumed one-call host admission and native claim acknowledgement, confirmed managed intent before one child job, and same-held checked child completion before kind 28."
+limits = "A-272 covers only a prerequisite action and its immediate closeout. No complete paired observations, successor, baseline update, writable restart reconciliation, supported CLI execution, positive qualified profile, process-crash or power-loss outcome is established. Host retirement independent of the marker and segment remains an independently administered deployment requirement."
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/public_stage/checked/managed/time/tests.rs"
+target = "parent_expiry_while_ordinary_admission_is_unavailable_never_opens_effect"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/public_stage/checked/managed/time/tests.rs"
+target = "final_parent_sample_cannot_regress_behind_the_accepted_child_sample"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/managed_sync/activation/execute/tests.rs"
+target = "wrong_host_confirmation_never_opens_child_enrollment"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/managed_sync/activation/execute/tests.rs"
+target = "unprovisioned_child_refuses_before_opening_profile"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/managed_sync/activation/execute/tests.rs"
+target = "common_window_uses_exact_child_and_parent_bounds"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/public_stage/checked/managed/time/tests.rs"
+target = "active_ledger_time_requires_original_live_guard_without_relocking"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/public_stage/checked/managed/time/tests.rs"
+target = "an_intermediate_ordinary_sample_cannot_regress_and_then_be_hidden_by_recovery"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/public_stage/grant/tests.rs"
+target = "a_parent_clock_refusal_retires_the_child_after_the_actual_child_update"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "test"
+state = "defined"
+path = "apps/exacopy-cli/src/assembly/linux/public_stage/grant/tests.rs"
+target = "the_actual_failed_sample_retires_the_child_before_projecting_to_parent"
+
+[[coverage.evidence]]
+owner = "exacopy-cli"
+level = "documentation"
+state = "reported"
+path = "docs/architecture/managed-action-execution.md"

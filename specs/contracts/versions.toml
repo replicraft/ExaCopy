@@ -2,6 +2,26 @@ inventory_version = 1
 policy = "docs/architecture/contract-versioning.md"
 
 [[contract]]
+id = "linux-managed-current-selector"
+kind = "local_profile"
+status = "implemented_private"
+version = "1.0"
+required_features = 0
+magic = "EXMAC001"
+owner = "apps/exacopy-cli/src/assembly/linux/managed_sync/activation/current.rs"
+notes = "Canonical 1008 through 2532 bytes at held managed.current. Matches the independently selected policy, prepared origin, ordered roots, attempt and approval roles against the exact BLAKE3 commitment. The matched projection supplies inert fields to parent qualification. It contains no downstream record commitment or admission authority."
+
+[[contract]]
+id = "linux-managed-parent-qualification"
+kind = "local_profile"
+status = "implemented_private"
+version = "1.0"
+required_features = 0
+magic = "EXMPQ001"
+owner = "apps/exacopy-cli/src/assembly/linux/managed_sync/activation/parent_qualification.rs"
+notes = "Exact 456-byte canonical body and 64-byte strict Ed25519 signature at held managed-parent.qualification. Uses a distinct parent signing purpose and independent envelope, evidence, build and native pins under the independently selected attestor also bound by Current. The same selected attestor signs the ordinary child qualification under its own purpose with independent record, evidence and native-profile checks. Byte match supplies no native eligibility, live admission or execution qualification."
+
+[[contract]]
 id = "linux-managed-activation-claim"
 kind = "transfer_journal"
 status = "implemented_private"
@@ -9,7 +29,7 @@ version = "1.0"
 required_features = 0
 magic = "EXMACT01"
 owner = "crates/storage/exacopy-journal/src/managed_activation_claim.rs"
-notes = "Fixed 496-byte unsigned occupancy record with CRC32C and an external domain-separated BLAKE3 commitment. Matching requires the full independently selected activation, host, owner, pair, predecessor, parent/action/grant, ordinary child, native-role projections and prepared boundary. Detached approval artifacts and held native-role projection checks have a separate read-only SDK. Bytes confer no live grant, acknowledged barrier or recovered writer. Operational issuance, current selection, qualification and native spend remain pending. No new workflow or frame discriminant."
+notes = "Fixed 496-byte unsigned occupancy record with CRC32C and an external domain-separated BLAKE3 commitment. Matching requires the full independently selected activation, host, owner, pair, predecessor, parent/action/grant, ordinary child, native-role projections and prepared boundary. Detached approval artifacts and held native-role projection checks have a separate read-only SDK. Bytes confer no live grant, acknowledged barrier or recovered writer. The foreground SDK joins the native acknowledgement to a one-use held writer only after independent current selection and qualification. The retained marker supplies no restart authority. No new workflow or frame discriminant."
 
 [[contract]]
 id = "linux-managed-action-prepared"
@@ -27,7 +47,7 @@ status = "implemented_private"
 version = "1.0"
 required_features = 0
 owner = "crates/storage/exacopy-journal/src/managed_action_records.rs"
-notes = "Kind-27 payload of 128 through 382 bytes in the common V1 envelope. Binds the independently selected claim commitment and survivor side, native identity, bounded stream evidence and raw subject. The bounded historical reader requires this record at sequence two after the exact selected kind-45 origin and joins the full independently selected claim. Encoded or matched bytes confer no confirmed intent, current approval, spend or child creation authority."
+notes = "Kind-27 payload of 128 through 382 bytes in the common V1 envelope. Binds the independently selected claim commitment and survivor side, native identity, bounded stream evidence and raw subject. The bounded historical reader requires this record at sequence two after the exact selected kind-45 origin and joins the full independently selected claim. The live writer appends and independently reads back the canonical selected kind 27 under original custody. Encoded or independently matched historical bytes alone confer no current approval, spend or child creation authority."
 
 [[contract]]
 id = "linux-managed-action-observed"
@@ -36,7 +56,7 @@ status = "implemented_private"
 version = "1.0"
 required_features = 0
 owner = "crates/storage/exacopy-journal/src/managed_action_records.rs"
-notes = "Fixed 151-byte kind-28 payload in the common V1 envelope, sequence three immediately after selected kind 27. Records the child owner, bounded v2 receipt commitment and extent, and intent/terminal heads. The reader accepts at most 1149 logical bytes, preserves verified prefixes on refusal, and supplies historical record data only. Child verification, causal parent association, physical EOF, durability and execution admission are separate."
+notes = "Fixed 151-byte kind-28 payload in the common V1 envelope, sequence three immediately after selected kind 27. Records the child owner, bounded v2 receipt commitment and extent, and intent/terminal heads. The reader accepts at most 1149 logical bytes, preserves verified prefixes on refusal, and supplies historical record data only. The live writer binds kind 28 to the same held checked child closeout. Historical agreement supplies no physical EOF, durability or child causality after restart."
 
 [[contract]]
 id = "linux-managed-approval-host"

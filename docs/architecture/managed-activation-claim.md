@@ -1,7 +1,7 @@
 # Private managed activation claim
 
-The journal crate defines a fixed private record for the proposed
-[managed recreate issuer](signed-sync-recreate-execution.md). This is
+The journal crate defines a fixed private record for the
+[foreground managed SDK](managed-action-execution.md). This is
 occupancy data. It has no signature, live grant, writable handle or proof
 that a file or directory barrier completed.
 
@@ -66,18 +66,19 @@ It allocates no attacker-sized buffer and performs no file I/O.
 
 ## Integration boundary
 
-The selected future issuer uses one fixed `activation.claim` beside an
+The foreground SDK uses one fixed `activation.claim` beside an
 independently provisioned action ledger. Any occupied marker fences fresh
 admission, including invalid, partial or foreign bytes. A successful byte
 match after reopening cannot establish an earlier acknowledgement or
 reconstruct a live permit.
 
-Native adoption still requires independently authenticated activation and
-host selection, an authoritative current predecessor, disjoint held role
-ancestries, exact original segment replay and a consuming one-use writer
-handoff. The live spend must follow actual file and directory barriers
-and exact same-held readback. Unknown outcomes require reconciliation.
-The native issuer remains unimplemented.
+The foreground SDK requires independently authenticated activation and
+host admission, independently established current selection, disjoint held
+role ancestries, exact original segment replay and a consuming one-use
+writer handoff. It acknowledges the original claim only after the file and
+slot-directory barriers, exact original read-back and live admission
+recheck. It preserves an uncertain marker and returns reconciliation.
+External durable retirement and native runtime qualification remain open.
 
 The [read-only preparation SDK](managed-recreate-preparation.md) produces
 detached host, scoped grant, executable parent and signed activation bytes.

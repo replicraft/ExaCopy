@@ -1,6 +1,59 @@
 use super::Marker;
 
 #[test]
+fn packed_private_header_binds_magic_version_and_little_endian_features() {
+	use super::super::{Contract, Kind};
+	use crate::test_support::Fixture;
+
+	let fixture = Fixture::new();
+	let binding = super::Binding::new(
+		"fixture-selector",
+		"selector.rs",
+		Marker::PrivateHeader {
+			kind: Kind::LocalProfile,
+			header: "HEADER",
+		},
+	);
+	let record: Contract = toml::from_str(
+		r#"id = "fixture-selector"
+kind = "local_profile"
+status = "implemented_private"
+version = "1.0"
+required_features = 0
+magic = "EXMAC001"
+owner = "selector.rs"
+"#,
+	)
+	.expect("parse exact selector contract");
+	let header = r#"const HEADER: [u8; 12] = *b"EXMAC001\x01\x00\x00\x00";"#;
+	fixture.write("selector.rs", header);
+	assert_eq!(binding.check(fixture.root(), &record), Ok(()));
+
+	for (source, expected) in [
+		(header.replace("EXMAC001", "EXMAC002"), "magic differs"),
+		(header.replace(r"\x01", r"\x02"), "version differs"),
+		(
+			header.replace(r"\x01\x00\x00\x00", r"\x01\x00\x00\x80"),
+			"required feature mask differs from Some(32768)",
+		),
+		(
+			header.replace(r"\x01\x00\x00\x00", r"\x01\x00\x00"),
+			"expected a 12-byte private record header",
+		),
+		(
+			header.replace("*b", "b"),
+			"expected a 12-byte private record header literal",
+		),
+	] {
+		fixture.write("selector.rs", &source);
+		let refusal = binding
+			.check(fixture.root(), &record)
+			.expect_err("refuse source marker drift");
+		assert!(refusal.contains(expected), "{refusal}");
+	}
+}
+
+#[test]
 fn paired_private_record_binds_magic_version_and_zero_features_together() {
 	use super::super::Contract;
 	use crate::test_support::Fixture;

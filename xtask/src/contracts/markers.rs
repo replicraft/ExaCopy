@@ -38,6 +38,10 @@ enum Marker {
 		magic: &'static str,
 		width: usize,
 	},
+	PrivateHeader {
+		kind: Kind,
+		header: &'static str,
+	},
 	Pair {
 		kind: Kind,
 		major: &'static str,
@@ -66,7 +70,9 @@ impl Binding {
 				(Kind::DocumentPage, Status::Implemented)
 			}
 			Marker::Workflow { .. } => (Kind::WorkflowRecord, Status::ImplementedPrivate),
-			Marker::Pair { kind, .. } => (kind, Status::ImplementedPrivate),
+			Marker::PrivateHeader { kind, .. } | Marker::Pair { kind, .. } => {
+				(kind, Status::ImplementedPrivate)
+			}
 			Marker::PlanBody | Marker::PlanJson => (Kind::Plan, Status::Implemented),
 			_ => (Kind::TransferJournal, Status::ImplementedPrivate),
 		};
@@ -195,6 +201,24 @@ impl Marker {
 					.map_err(|error| error.to_string())?;
 				(version.to_string(), None, Some(magic))
 			}
+			Self::PrivateHeader { header, .. } => {
+				let Expr::Unary(value) = constant(file, header)? else {
+					return Err("expected a 12-byte private record header literal".into());
+				};
+				if !matches!(value.op, syn::UnOp::Deref(_)) {
+					return Err("expected a 12-byte private record header literal".into());
+				}
+				let header = byte_literal(&value.expr)?;
+				let [magic @ .., major, minor, features_low, features_high]: [u8; 12] = header
+					.try_into()
+					.map_err(|_| "expected a 12-byte private record header")?;
+				let magic = std::str::from_utf8(&magic).map_err(|error| error.to_string())?;
+				(
+					format!("{major}.{minor}"),
+					Some(u64::from(u16::from_le_bytes([features_low, features_high]))),
+					Some(magic.to_owned()),
+				)
+			}
 			Self::Pair {
 				major,
 				minor,
@@ -257,10 +281,14 @@ fn number(expression: &Expr) -> Result<u64, String> {
 }
 
 fn bytes(expression: &Expr) -> Result<String, String> {
+	String::from_utf8(byte_literal(expression)?).map_err(|error| error.to_string())
+}
+
+fn byte_literal(expression: &Expr) -> Result<Vec<u8>, String> {
 	if let Expr::Lit(literal) = expression
 		&& let Lit::ByteStr(value) = &literal.lit
 	{
-		return String::from_utf8(value.value()).map_err(|error| error.to_string());
+		return Ok(value.value());
 	}
 	Err("expected a literal byte string marker".into())
 }

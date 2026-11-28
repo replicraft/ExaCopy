@@ -4,12 +4,11 @@ The proposed first execution profile covers one manually approved create-new
 action for an owner-managed Linux subject with a CommonPresent baseline and
 one absent peer. It composes the existing checked local copy executor with
 an independent managed activation and an owner-private action journal.
-This document records the selected design direction. The execution frontend,
-effect capabilities and durable action recording are pending. The bounded model below
-records a separate design prerequisite.
-The [read-only preparation SDK](managed-recreate-preparation.md) now defines
-the conditional approval wire and exact prepared origin. Live replay and
-execution admission remain separate work.
+This document records the selected design and model prerequisite. The
+[foreground execution contract](managed-action-execution.md) describes the
+experimental SDK source, authority boundary and open qualification. The
+[read-only preparation SDK](managed-recreate-preparation.md) defines the
+conditional approval wire and exact prepared origin.
 
 The [signed recreate export](signed-sync-recreate-export.md) remains a review
 artifact. Action page kind 257 (`0x0101`) is permanently review-only. Its null
@@ -76,7 +75,7 @@ with bounded append, barrier, reread and EOF observations. Replacement
 slots, uncertain prefixes and prior unresolved intent refuse fresh
 admission. The read-only preparation contract selects the fixed first
 segment, kind-45 origin and profile-SH, parent-EX, slot-EX lock order.
-Writable append custody and its failure contract remain unimplemented.
+The foreground contract defines the held writer and its failure boundary.
 [Durable journal](../../crates/storage/exacopy-journal/src/durable.rs)
 
 ## Prior intent and held closeout
@@ -97,13 +96,10 @@ creation. A reported head alone cannot open this gate. [Frame allocations](../..
 The checked child keeps its own exact intent, exclusive no-replace
 publication, barriers and v2 terminal validation. At the final rename
 gate, recheck the original managed scope, current predecessor and held
-kind-27 confirmation under the live guards. The engine's private success
-projection now lends the exact v2 receipt and terminal journal evidence
-while the original child owner, job, journal and receipt are still held.
-Its native component fixture uses synthetic authority; the managed caller
-and its effect capability remain pending. The public `CheckedApply`
-returns detached values after completion and supplies no custody.
-Under the original
+kind-27 confirmation under the live guards. The engine's scoped success callback
+lends the exact v2 receipt and terminal journal evidence while the
+original child owner, job, journal and receipt are still held.
+The detached `CheckedApply` result supplies no custody. Under the original
 managed and ledger guards, append kind 28 to the same ledger. Bind the
 actual child and verified v2 receipt to the exact accepted kind-27
 predecessor. Independently confirm the new frame and physical EOF. Only
@@ -116,51 +112,18 @@ child settlement rules apply to an already submitted rename. Uncertainty
 is terminal for this invocation and authorizes no second bootstrap or
 rename.
 
-The storage owner now defines the
-[private activation claim bytes](managed-activation-claim.md) needed by the
-proposed issuer. Matching those bytes supplies no spend acknowledgement or
-native writer. The independently provisioned slot and native issuer are
-still pending.
+The [foreground execution contract](managed-action-execution.md) binds
+the [private activation claim bytes](managed-activation-claim.md) to the
+original native acknowledgement and the same-held consuming writer.
+An independent host must retire the invocation across restart even if
+an uncertain create leaves no marker bytes.
 
-## Open decisions before execution
+## Remaining acceptance
 
-- **Current predecessor.** Choose an authoritative current selection
-  maintained independently of the proposed action and hold it under the
-  execution scope. A valid immutable P-063 generation-one root and its
-  Init acknowledgement authenticate historical selection. They cannot
-  establish that the root remains current or that another enrollment
-  never touched the scope. A fixed empty action slot supplies neither
-  fact. Define how overlapping or stale selections are refused.
-- **Durable one-use admission.** Select the durable spend rule and its
-  failure boundary. A kind-27 submission can become uncertain and
-  leave no accepted frame at the original EOF. A later pristine read
-  of that file cannot tell an untouched slot from an indistinguishable
-  submission that left no bytes. Sticky reconciliation in the original
-  invocation supplies no restart-persistent spend marker. Either adopt
-  separately durable spend evidence with a qualified failure contract,
-  or limit the profile to explicitly qualified pristine admission and
-  avoid promising permanent one-use across that ambiguity. Any later
-  admission requires fresh independent confirmation and the selected
-  native evidence for a pristine slot. An accepted earlier intent
-  continues to block fresh admission.
-- **Managed child provenance after restart.** Choose a protected managed-only
-  child namespace, independently reserved and enforced at actual child
-  admission, or an authenticated reciprocal parent-intent commitment
-  in a distinct child binding. This choice blocks execution adoption.
-  A fixed private ledger and a typed live callback establish an ordered
-  in-process association. After restart, matching Plan IDs, receipt
-  contents and separate chain positions cannot prove that an ordinary
-  child arose from the managed intent. An unresolved cut stays
-  reconciliation-only.
-- **Live issuer and replay.** The read-only SDK defines canonical host,
-  grant, executable-parent and signed activation artifacts, including
-  independent digest confirmation and role separation. It also matches
-  the independently selected prepared origin. Private kind-27/28 payloads
-  and a [bounded historical reader](managed-action-records.md) now define
-  selected byte agreement. Compose the operational issuer and consuming
-  foreground entry point with actual append, barriers and readback.
-  Select writable custody and revocation ordering. Keep these decisions
-  distinct from kind 257's immutable review contract.
+Matching Plan IDs, receipt contents and separate chain positions on
+reopen cannot prove that the ordinary child arose from managed intent.
+Unresolved evidence remains reconciliation-only. No continuation across
+restart or baseline mutation is supplied by the foreground SDK.
 
 The first profile requires both a source correspondence argument and
 actual native qualification. Test the missing or unconfirmed prior
@@ -179,8 +142,8 @@ persistence or pointer update.
 checks the proposed ordering in a finite model with two claimants, one
 activation and one restart. A trusted durable issuer atomically spends the
 activation independently of the ledger. That issuer and truthful held
-observations are model assumptions; the native issuer remains unimplemented.
-An apparently pristine ledger cannot replace that authority after restart.
+observations are model assumptions. An apparently pristine ledger cannot
+replace independently retired host admission after restart.
 
 The gate checks child creation after confirmed intent and association of the
 same child's verified terminal projection. Its results apply to the exact

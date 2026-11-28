@@ -5,6 +5,22 @@ const MANAGED_APPROVAL_WIRE: &str =
 
 pub(in crate::contracts) const BINDINGS: &[Binding] = &[
 	Binding::new(
+		"linux-managed-current-selector",
+		"apps/exacopy-cli/src/assembly/linux/managed_sync/activation/current.rs",
+		Marker::PrivateHeader {
+			kind: Kind::LocalProfile,
+			header: "HEADER",
+		},
+	),
+	Binding::new(
+		"linux-managed-parent-qualification",
+		"apps/exacopy-cli/src/assembly/linux/managed_sync/activation/parent_qualification.rs",
+		Marker::PrivateHeader {
+			kind: Kind::LocalProfile,
+			header: "HEADER",
+		},
+	),
+	Binding::new(
 		"linux-managed-activation-claim",
 		"crates/storage/exacopy-journal/src/managed_activation_claim.rs",
 		Marker::pair_with_magic(

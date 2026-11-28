@@ -6,11 +6,17 @@ uninstallation. Independent work can proceed in parallel where the safety
 dependencies allow it. GUI remains last, after these CLI operations.
 Backup, repositories, and deduplication are deferred.
 
-The latest fully inspected native cohort at `2a2f033` passed 1,459 Linux, 973
+The latest fully inspected native cohort at `3a85356` passed 1,459 Linux, 973
 macOS, and 835 Windows default tests, all three strict Clippy jobs, and the
 declared feature matrices. These results do not qualify public retained-range
 reuse, restart recovery, or power-loss durability.
-[Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46190389644)
+[Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46193452614)
+
+Its formal archive contains 68 passing records, the same two P-020 and
+P-083 Kani failures, and 97 passing Miri checks. All 53 selected Rust
+transcripts and all 70 registered gate identities and inputs match the
+previous cohort. These results precede the new managed execution SDK.
+[Exact formal archive](https://github.com/replicraft/ExaCopy/actions/runs/46193452614/artifacts/15283847280)
 
 The ordinary Linux apply SDK now uses the private capability-bound grant
 implementation while retaining its concrete public API. At `2a2f033`, all
@@ -132,6 +138,16 @@ checks in the cohort. The existing exact-origin preparation stays
 unchanged; no issuer, managed child causality or recovery authority is
 supplied.
 [Historical records](architecture/managed-action-records.md)
+
+The experimental foreground managed SDK source binds independent one-use
+host admission, exact Current and parent qualification, original native
+claim acknowledgement and a held journal writer. It confirms kind 27
+before the ordinary child job and confirms kind 28 from the same held
+child closeout. P-089 through P-091 define exact Rust byte checks.
+Independently administered operational enrollment and retirement,
+a positive composed native run on the eligible ARM64 ext4 profile,
+process-crash and power-loss evidence remain open.
+[Foreground execution contract](architecture/managed-action-execution.md)
 
 The Windows latest-release controller now has a passing native component
 run at `200b7dc`. Its five cases use synthetic HTTP and publisher keys

@@ -17,6 +17,7 @@ assumptions and owners before enabling new safety-relevant behavior.
 | Platform | [Obligations](../crates/platform/exacopy-platform/verification/obligations.toml), [dispatcher](../crates/platform/exacopy-platform/verification/check.sh) |
 | Journal | [Obligations](../crates/storage/exacopy-journal/verification/obligations.toml), [dispatcher](../crates/storage/exacopy-journal/verification/check.sh) |
 | Transfer | [Obligations](../crates/engines/exacopy-transfer/verification/obligations.toml), [dispatcher](../crates/engines/exacopy-transfer/verification/check.sh) |
+| Foreground managed recreate | [Exact byte oracles, compositional checks and open native qualification](architecture/managed-action-execution.md#verification) |
 | WireGuard | [Obligations](../crates/net/exacopy-wireguard/verification/obligations.toml), [dispatcher](../crates/net/exacopy-wireguard/verification/check.sh) |
 
 The [verification owner inventory](../specs/verification/owners.toml) declares
