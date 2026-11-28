@@ -186,3 +186,38 @@ restart and power-loss qualification open. The current `8c13b1d` companion pin
 has identical mounted code and build inputs to the pin used by both runs.
 The [fixture profiles](../../apps/exacopy-cli/verification/macos_apfs_publication/README.md)
 describe their separate input conditions and oracles.
+
+## Focused companion follow-up
+
+Source review at the current pin narrows the older-mtime refusal. The
+companion's `metadata::set_times` applies `futimens` and reads back atime
+and mtime. The subsequent `confirm_time_update` compares the original
+birth under `Preserve`. The ordinary fixture returned
+`TimesAppliedButUnverified(Changed)`, and its retained stage had the same
+device and inode with birth equal to the earlier requested mtime. This
+distinguishes the post-update birth refusal from a setter error or failed
+timestamp readback. The source places it before the after-update observer
+and file barrier; the hosted log did not independently instrument barriers.
+[Setter](https://github.com/pomologie/apfs/blob/8c13b1da5aba2f31a012daa48756fef5cf0752dc/crates/platform/apfs-mounted/src/metadata.rs#L243) ·
+[Driver](https://github.com/pomologie/apfs/blob/8c13b1da5aba2f31a012daa48756fef5cf0752dc/crates/platform/apfs-mounted/src/writer.rs#L270) ·
+[Birth check](https://github.com/pomologie/apfs/blob/8c13b1da5aba2f31a012daa48756fef5cf0752dc/crates/platform/apfs-mounted/src/writer/observation.rs#L149)
+
+The smallest compatible proposal keeps `apply_times_checked` and its
+custody contract. For `Preserve` with requested mtime before original
+stage birth, qualify one descriptor attribute update requesting the
+original birth together with required atime and mtime. The companion owns
+the existing bounded attribute helper. This needs native evidence on the
+authorized read-only metadata descriptor, including exact nanoseconds,
+held and named identity, readback and barrier checks. No fallback setter
+or writable reopen may follow an ambiguous effect. Equal and newer mtime
+keep their existing path and checks.
+
+Qualify same-second earlier, equal and later nanoseconds, an earlier
+whole-second case, pre-effect refusal, unsupported update, post-effect
+rebind or mismatch, and barrier or final-verification failure. Incomplete
+results retain private evidence and withhold readiness. Follow with the
+ordinary ExaCopy oracle through publication and receipt. If the update
+cannot meet this contract, the older-mtime case remains unsupported.
+Changing recorded birth or adopting the eligible synthetic timestamp is
+a separate policy change. This review changed no companion or ExaCopy
+adapter code and supplies no new native result.
