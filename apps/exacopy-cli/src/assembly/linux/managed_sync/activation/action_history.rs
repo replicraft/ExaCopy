@@ -49,7 +49,7 @@ pub enum ManagedActionHistoryError {
 		/// Original native refusal.
 		cause: PreparedManagedActionError,
 		/// If replay also refused, its verified byte prefix remains diagnostic data.
-		replay: Option<ManagedActionReplayError>,
+		replay: Option<Box<ManagedActionReplayError>>,
 	},
 	/// The scoped read passed, but the logical records refused.
 	Replay(ManagedActionReplayError),
@@ -180,7 +180,10 @@ pub fn inspect_managed_action_history<'name>(
 			);
 			match (held, replay) {
 				(Err(ScopeError::Selection), _) => Err(Error::Selection),
-				(Err(ScopeError::Native(cause)), replay) => Err(Error::Custody { cause, replay }),
+				(Err(ScopeError::Native(cause)), replay) => Err(Error::Custody {
+					cause,
+					replay: replay.map(Box::new),
+				}),
 				(Ok(_), Some(cause)) => Err(Error::Replay(cause)),
 				(Ok(history), None) => Ok(history.expect("successful replay produced history")),
 			}
