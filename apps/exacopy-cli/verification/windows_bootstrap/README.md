@@ -115,7 +115,11 @@ It also attempts a separate read-only observation of the selected root's
 native file identity and physical NTFS volume GUID. Null fields indicate
 unavailable root observations. The owner check uses the named ancestor's
 security descriptor. The independent root observation supplies diagnostic
-context, and the refusal grants no fixture authority.
+context, and the refusal grants no fixture authority. A competing-access
+refusal records only the first matching access entry. It retains the
+normalized trustee SID, raw, allowed and excess masks, flags, qualifier,
+checked ancestor and admitted owner role. Unsupported access entries
+retain their own refusal without a competing-access record.
 
 At `7bfaeae`, all six synthetic descriptor controls passed. The actual
 admission-only invocation then observed owner SID `S-1-5-20` on the selected

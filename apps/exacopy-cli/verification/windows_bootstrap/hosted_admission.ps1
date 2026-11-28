@@ -254,6 +254,7 @@ function Assert-BootstrapUpperDescriptor {
     if (($raw.ControlFlags -band [Security.AccessControl.ControlFlags]::SelfRelative) -eq 0) {
         throw "Hosted bootstrap data-volume ancestor '$Path' lacks the self-relative descriptor flag."
     }
+    $allowedNonActorAccess = 0xa01200afL
     foreach ($ace in $raw.DiscretionaryAcl) {
         if ($ace -isnot [Security.AccessControl.CommonAce] -or $ace.IsCallback -or
             $ace.AceQualifier -cnotin @([Security.AccessControl.AceQualifier]::AccessAllowed,
@@ -261,10 +262,26 @@ function Assert-BootstrapUpperDescriptor {
             throw "Hosted bootstrap data-volume ancestor '$Path' has an unsupported discretionary access entry."
         }
         $access = ([long]$ace.AccessMask) -band 0xffffffffL
+        $excess = $access -band (0xffffffffL -bxor $allowedNonActorAccess)
         if ($ace.AceQualifier -eq [Security.AccessControl.AceQualifier]::AccessAllowed -and
             $ace.SecurityIdentifier.Value -cnotin $trusted.Values -and
-            ($ace.AceFlags -band [Security.AccessControl.AceFlags]::InheritOnly) -eq 0 -and
-            ($access -band (0xffffffffL -bxor 0xa01200afL)) -ne 0) {
+            ($ace.AceFlags -band [Security.AccessControl.AceFlags]::InheritOnly) -eq 0 -and $excess -ne 0) {
+            $ownerRole = foreach ($role in $trusted.Keys) {
+                if ($trusted[$role] -ceq $owner) {
+                    $role
+                    break
+                }
+            }
+            $State['acl_rejection'] = [ordered]@{
+                checked_ancestor = $Path
+                owner_role = $ownerRole
+                trustee_sid = $ace.SecurityIdentifier.Value
+                access_mask = '0x{0:X8}' -f $access
+                allowed_non_actor_mask = '0x{0:X8}' -f $allowedNonActorAccess
+                excess_mask = '0x{0:X8}' -f $excess
+                ace_flags = '0x{0:X2}' -f [byte]$ace.AceFlags
+                ace_qualifier = $ace.AceQualifier.ToString()
+            }
             throw "Hosted bootstrap data-volume ancestor '$Path' permits competing non-actor access."
         }
     }
