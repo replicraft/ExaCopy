@@ -158,6 +158,15 @@ launcher execution, live GitHub delivery and production signing remain
 separate gates.
 [Windows controller result](https://github.com/replicraft/ExaCopy/actions/runs/46183771237)
 
+The separate hosted Windows bootstrap-history fixture remains blocked before
+native execution. At `7bfaeae`, six descriptor controls passed and the actual
+admission receipt identified the selected data-root owner as Network Service
+(`S-1-5-20`). The profile still admits only the actor, LocalSystem and
+Administrators. A conforming independently provisioned data-volume root and
+ancestor chain are required;
+this run acquired no fixture work and executed zero native cases.
+[Owner admission evidence](../apps/exacopy-cli/verification/windows_bootstrap/README.md)
+
 Local work remains source-only at the maintainer's request. Automatic CI
 provides the runtime results above. The sections below retain earlier outcomes
 and failures with their original revisions.

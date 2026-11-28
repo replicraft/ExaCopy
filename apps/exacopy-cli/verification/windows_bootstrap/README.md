@@ -115,7 +115,21 @@ It also attempts a separate read-only observation of the selected root's
 native file identity and physical NTFS volume GUID. Null fields indicate
 unavailable root observations. The owner check uses the named ancestor's
 security descriptor. The independent root observation supplies diagnostic
-context, and the refusal grants no fixture authority. The controller
+context, and the refusal grants no fixture authority.
+
+At `7bfaeae`, all six synthetic descriptor controls passed. The actual
+admission-only invocation then observed owner SID `S-1-5-20` on the selected
+`D:\` root. Microsoft identifies that SID as
+[Network Service](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dtyp/81d92bba-d22b-4a8c-908a-554ab29148ab).
+The actor, LocalSystem and Administrators remain the only admitted owner
+roles. The separate held-root observation established a native file identity
+and physical NTFS volume GUID, and the invocation refused before acquiring
+fixture work. Zero native cases ran. Positive bootstrap qualification still
+requires an independently provisioned data-volume root and ancestor chain
+meeting the existing profile.
+[Exact admission receipt](https://github.com/replicraft/ExaCopy/actions/runs/46199009552/artifacts/15284766359)
+
+The controller
 derives a same-SID restricted primary token and checks the planned token and
 actual suspended child's session, elevation and storage privileges before
 resume. The documented process API may temporarily enable a possessed caller
