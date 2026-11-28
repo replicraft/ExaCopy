@@ -2594,7 +2594,7 @@ requirement_ids = ["R-272", "R-277"]
 acceptance_ids = ["A-272", "A-277"]
 invariant_ids = ["INV-026"]
 scope = "Opt-in Linux SDK approval preparation and scoped read-only verification for one reviewed recreate. Detached approval records bind the exact selection and independently expected origin. The owned ext4 fixture runs the ignored production selector with experimental-linux-managed-sync and experimental-linux-public-apply and requires the managed-recreate-read-only-prepared-component result after successful component checks and fixture cleanup."
-limits = "Source-defined fixtures and tests, with no execution outcome recorded here. The dual-feature fixture uses synthetic current-selector and attestation commitments. The detached private dialect provides no live grant, independently current head, attestation qualification, spend, child execution, restart or baseline advancement evidence."
+limits = "The dual-feature read-only fixture passed at 20d4d6d; exact outcomes are reported in the preparation contract. It uses synthetic current-selector and attestation commitments. The detached private dialect provides no live grant, independently current head, attestation qualification, spend, child execution, restart or baseline advancement evidence."
 
 [[coverage.evidence]]
 owner = "exacopy-cli"
@@ -2657,7 +2657,7 @@ requirement_ids = ["R-272"]
 acceptance_ids = ["A-272"]
 invariant_ids = ["INV-026"]
 scope = "Private bounded kind-27/28 payloads and exact selected kind-45 origin, claim and survivor join. The Linux SDK reads the independently selected history through physical EOF under original profile, parent and slot leases, preserving replay and postflight refusals."
-limits = "Source-defined controls only. P-088 selects one literal byte specimen. Historical record agreement establishes no current selector, operational issuer, claim spend, durable intent, child provenance, recovery authority or baseline advancement. The native fixture's child facts are synthetic; integrated execution is pending."
+limits = "All six ordinary Rust controls passed on the three native platforms at 7e5f689; the read-only native fixture passed at 20d4d6d. P-088 selects one literal byte specimen and its separate formal record is pending. Historical record agreement establishes no current selector, operational issuer, claim spend, durable intent, child provenance, recovery authority or baseline advancement. The native fixture's child facts are synthetic."
 
 [[coverage.evidence]]
 owner = "exacopy-journal"

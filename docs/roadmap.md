@@ -6,11 +6,11 @@ uninstallation. Independent work can proceed in parallel where the safety
 dependencies allow it. GUI remains last, after these CLI operations.
 Backup, repositories, and deduplication are deferred.
 
-The latest fully inspected native cohort at `7a0df44` passed 1,439 Linux, 954
-macOS, and 816 Windows default tests, all three strict Clippy jobs, and the
+The latest fully inspected native cohort at `20d4d6d` passed 1,458 Linux, 973
+macOS, and 835 Windows default tests, all three strict Clippy jobs, and the
 declared feature matrices. These results do not qualify public retained-range
 reuse, restart recovery, or power-loss durability.
-[Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46174744325)
+[Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46181856812)
 
 The inspected pre-P-085 cohort at `7e97fd2` passed 64 formal evidence records
 and 97 Miri checks. Independent Lean, TLC and Rust obligation checks passed.
@@ -109,10 +109,15 @@ selector and attestation qualification remain absent.
 [Prepared component result](https://github.com/replicraft/ExaCopy/actions/runs/46179248591) ·
 [Failure history](engineering/linux-managed-sync-production.md)
 
-The next source slice adds the bounded kind-27/28 codec and a same-held
-read-only action history SDK. Its golden and native controls await the
-integrated run. It leaves the existing exact-origin preparation unchanged
-and supplies no issuer, managed child causality or recovery authority.
+The bounded kind-27/28 codec and same-held read-only action history SDK
+now have passing component evidence. All six ordinary journal controls
+passed on all three platforms at `7e5f689`; its two Linux strict failures
+were the combined error's size. At `20d4d6d`, compact retained diagnostics
+cleared all three strict checks, and the expanded native fixture passed
+with 20 exact source hashes and verified cleanup. P-088's separate formal
+record remains pending. The existing exact-origin preparation stays
+unchanged; no issuer, managed child causality or recovery authority is
+supplied.
 [Historical records](architecture/managed-action-records.md)
 
 Local work remains source-only at the maintainer's request. Automatic CI

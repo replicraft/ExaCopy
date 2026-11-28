@@ -349,4 +349,24 @@ then stopped during compilation: the prepared observer closure needed
 explicit parameter types to satisfy the history helper's higher-ranked
 callback. It ran neither the approval wire controls nor the native
 prepared controls, and cleanup passed. The correction annotates the
-existing closure parameters; combined-feature qualification remains pending.
+existing closure parameters. That run established no combined-feature
+qualification.
+
+The [combined-feature fixture at `c814f42`](https://github.com/replicraft/ExaCopy/actions/runs/46179248591)
+passed its five exact wire controls and complete native selector. The
+later [historical-reader fixture at `20d4d6d`](https://github.com/replicraft/ExaCopy/actions/runs/46181856864)
+also passed, including origin, intent and observed history, foreign claim,
+trailing data, physical read refusal and exact-origin preparation refusal.
+All 20 selected source hashes matched. The runner confirmed 16 process
+drains and removal of its owned work directory. Child facts in the
+history controls are synthetic; these observations supply no issuer,
+current selector, attestation qualification or child causal association.
+
+The [ordinary Linux cohort at `7e5f689`](https://github.com/replicraft/ExaCopy/actions/runs/46180372617)
+passed its default and opt-in tests but strict Clippy refused the large
+`ManagedActionHistoryError::Custody` return variant at two sites. The
+subsequent `20d4d6d` change boxes only the optional retained replay error.
+All three [strict platform checks](https://github.com/replicraft/ExaCopy/actions/runs/46181856812)
+passed with the combined diagnostics preserved. The earlier `c814f42`
+strict failure was an unused parent-module `decode` import, removed in
+`b05805b`; it is distinct from this size failure.

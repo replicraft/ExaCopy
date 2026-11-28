@@ -65,8 +65,19 @@ controls challenge malformed fields, cuts, ordering, foreign claims,
 selected child values and structural ceilings. The combined native
 fixture defines read-only SDK cases with synthetic child record values,
 exact retained segment identity and bytes, no claim creation, and the
-432-byte preparation refusal. Integrated execution of these new controls
-is pending.
+432-byte preparation refusal. All six ordinary Rust controls passed on
+Linux, macOS and Windows at `7e5f689`. Its strict Linux check rejected the
+large combined diagnostic variant. `20d4d6d` boxes only that optional
+retained replay error; all three strict Clippy jobs passed afterward.
+[Ordinary controls and retained failure](https://github.com/replicraft/ExaCopy/actions/runs/46180372617) ·
+[Strict correction](https://github.com/replicraft/ExaCopy/actions/runs/46181856812)
+
+The separate native combined-feature fixture passed at `20d4d6d`, with
+five exact wire tests, the complete selected native case, all 20 selected
+source hashes matching, 16 verified process drains and owned scratch
+confirmed absent. These cases use synthetic child record facts. P-088's
+separately recorded formal Rust gate remains pending.
+[Native historical reader result](https://github.com/replicraft/ExaCopy/actions/runs/46181856864)
 
 Live use still needs independently current admission, qualified ordinary
 authority, a durable one-use claim, same-held append and independently

@@ -80,8 +80,13 @@ managed-sync job and its evidence remain separate.
 
 Native controls are defined for wrong pins, roles and origins; byte-identical
 segment replacement; incompatible locks and release; clock regressions,
-expiry and unavailability; and callback-time metadata changes. Integrated
-execution results are pending. These controls qualify neither actual current
+expiry and unavailability; and callback-time metadata changes. The
+combined-feature fixture passed at `20d4d6d`, including its subsequent
+historical-reader controls. Its five wire tests, one native selector and
+20 selected source hashes matched, and all 16 child-process drains and
+owned scratch removal were verified.
+[Exact native result](https://github.com/replicraft/ExaCopy/actions/runs/46181856864)
+These controls qualify neither actual current
 selection nor attestation, child execution, restart or power-loss durability.
 
 Execution still needs independently current selection and qualified ordinary
