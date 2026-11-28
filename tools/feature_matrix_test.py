@@ -189,6 +189,39 @@ class FeatureMatrixTests(unittest.TestCase):
                 self.assertIn(udp, development)
                 self.assertIn(tcp, development)
 
+    def test_linux_managed_create_new_is_independent_of_the_existing_opt_ins(self):
+        profiles = POLICY["profiles"]
+        managed = "exacopy-cli/experimental-linux-managed-sync"
+        public = "exacopy-cli/experimental-linux-public-apply"
+        managed_platform = "exacopy-platform/experimental-linux-managed-sync"
+        sdk = "exacopy-cli/experimental-linux-managed-create-new"
+        sdk_platform = "exacopy-platform/experimental-linux-managed-create-new"
+        feature = "experimental-linux-managed-create-new"
+        self.assertEqual(
+            POLICY["features"]["exacopy-cli"][feature]["enables"],
+            ["experimental-linux-managed-sync", "experimental-linux-public-apply", f"exacopy-platform?/{feature}"],
+        )
+        self.assertEqual(
+            POLICY["features"]["exacopy-platform"][feature]["enables"],
+            ["experimental-linux-managed-sync"],
+        )
+        expected = {
+            "minimal": [],
+            "experimental-linux-managed-sync": [managed_platform],
+            "experimental-linux-managed-sync-preview": [managed, managed_platform],
+            "experimental-linux-public-apply": [public],
+            "experimental-linux-managed-sync-prepared": [managed, public, managed_platform],
+            "experimental-linux-managed-create-new": [sdk, managed, public, sdk_platform, managed_platform],
+        }
+        self.assertEqual(profile_flags(POLICY, profiles["default"], LINUX), [])
+        for profile, features in expected.items():
+            for target in POLICY["targets"]:
+                with self.subTest(profile=profile, target=target):
+                    expected_flags = ["--no-default-features"]
+                    if features and target == LINUX:
+                        expected_flags += ["--features", ",".join(sorted(features))]
+                    self.assertEqual(profile_flags(POLICY, profiles[profile], target), expected_flags)
+
     def test_sftp_profiles_are_explicit_and_app_capture_is_independent_of_apfs(self):
         profiles = POLICY["profiles"]
         adapter = "exacopy-sftp/experimental-sftp"

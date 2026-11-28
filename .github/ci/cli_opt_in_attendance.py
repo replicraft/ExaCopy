@@ -6,6 +6,7 @@ from xml.etree import ElementTree
 
 MAX_REPORT_BYTES = 1024 * 1024
 CLI_SUITE = "exacopy-cli"
+JOURNAL_SUITE = "exacopy-journal"
 PLATFORM_SUITE = "exacopy-platform"
 SFTP_SUITE = "exacopy-sftp"
 TRANSFER_SUITE = "exacopy-transfer"
@@ -160,6 +161,80 @@ SFTP_SOURCE_CASES = {
     "source::tests::pending::wrong_attempt_or_epoch_cannot_activate_pending_source",
     "source::tests::scoped_source_checks_live_observation_and_reads_high_offset_short_replies",
 }
+MANAGED_CREATE_NEW_CASES = {
+    CLI_SUITE: {
+        *("assembly::linux::managed_sync::activation::current::tests::" + case for case in (
+            "downstream_approval_fields_cannot_change_the_selector",
+            "header_and_exact_byte_mutations_refuse_even_with_recomputed_digests",
+            "selected_body_and_digest_match_the_independent_literal",
+            "semantic_substitutions_refuse_original_bytes",
+            "six_raw_components_match_independent_minimum_and_maximum_extents",
+        )),
+        *("assembly::linux::managed_sync::activation::parent_qualification::tests::" + case for case in (
+            "child_qualification_and_wrong_parent_signing_purpose_refuse",
+            "current_attestor_build_and_narrow_window_remain_independent",
+            "exact_current_and_independent_parent_envelope_match",
+            "independently_selected_manifest_and_record_digest_are_distinct_checks",
+            "shape_and_incomplete_or_unknown_coverage_refuse_before_signature",
+            "signed_raw_device_cannot_disagree_with_the_current_native_objects",
+        )),
+        *("assembly::linux::public_stage::checked::managed::time::tests::" + case for case in (
+            "active_ledger_time_requires_original_live_guard_without_relocking",
+            "an_intermediate_ordinary_sample_cannot_regress_and_then_be_hidden_by_recovery",
+            "final_parent_sample_cannot_regress_behind_the_accepted_child_sample",
+            "parent_expiry_while_ordinary_admission_is_unavailable_never_opens_effect",
+        )),
+        *("assembly::linux::public_stage::grant::tests::" + case for case in (
+            "a_parent_clock_refusal_retires_the_child_after_the_actual_child_update",
+            "the_actual_failed_sample_retires_the_child_before_projecting_to_parent",
+        )),
+        *("assembly::linux::managed_sync::activation::execute::tests::" + case for case in (
+            "common_window_uses_exact_child_and_parent_bounds",
+            "unprovisioned_child_refuses_before_opening_profile",
+            "wrong_host_confirmation_never_opens_child_enrollment",
+        )),
+    },
+    JOURNAL_SUITE: {
+        *("durable::managed::tests::" + case for case in (
+            "managed_writer_accepts_only_exact_origin_and_its_independent_claim",
+            "managed_writer_confirms_exact_literal_chain_on_the_same_segment",
+            "managed_writer_derives_native_window_from_selected_canonical_name_width",
+            "managed_writer_rechecks_origin_before_admitting_first_append",
+            "managed_writer_refuses_a_different_native_window_before_first_write",
+        )),
+        *("durable::managed::tests::faults::" + case for case in (
+            "managed_writer_distinguishes_refusal_write_and_barrier_failures",
+            "managed_writer_requires_real_eof_and_semantic_readback_after_barrier",
+            "managed_writer_retires_held_intent_on_failed_fresh_check_or_closeout",
+            "managed_writer_shares_read_interruption_allowance_through_eof_probe",
+            "managed_writer_shares_write_budget_across_progress_and_refreshes_per_frame",
+        )),
+    },
+    PLATFORM_SUITE: {
+        *("linux::sync_preview::managed::execution::child_job::tests::" + case for case in (
+            "creation_gate_can_observe_original_custody_before_submission_only",
+            "managed_child_inventory_accepts_only_the_original_job_delta",
+            "managed_child_scope_allows_atime_only_and_refuses_other_subject_changes",
+        )),
+        (
+            "linux::sync_preview::managed::execution::child_job::publication::tests::"
+            "managed_publication_accepts_only_known_job_and_original_published_inode_delta"
+        ),
+        *("linux::sync_profile_store::action_slot::execution::claim::tests::" + case for case in (
+            "claim_budget_counts_interruptions_across_progress",
+            "claim_create_errors_do_not_convert_uncertainty_into_absence",
+        )),
+        *("linux::sync_profile_store::action_slot::execution::segment::intent::tests::" + case for case in (
+            "exact_verified_boundary_still_requires_unchanged_epoch_and_names",
+            "literal_decode_failure_and_fake_head_never_reach_custody_acceptance",
+            "missing_original_read_never_reaches_verifier_or_custody_acceptance",
+        )),
+        (
+            "linux::sync_profile_store::action_slot::execution::segment::tests::"
+            "only_exact_original_phase_and_claim_can_arm_a_bounded_frame"
+        ),
+    },
+}
 REQUIRED_CASES = {
     "sftp-source": SFTP_SOURCE_CASES,
     "remote": {REMOTE_CASE, REMOTE_PREFLIGHT_CASE} | SSH_SESSION_CASES,
@@ -168,9 +243,14 @@ REQUIRED_CASES = {
     "apfs-copy": APFS_CASES,
     "apfs-default": {APFS_DEFAULT_CASE},
     "managed-sync-recreate": MANAGED_SYNC_RECREATE_CASES,
+    "managed-create-new": set().union(*MANAGED_CREATE_NEW_CASES.values()),
     "windows-bootstrap-inspect": WINDOWS_BOOTSTRAP_CASES,
     "windows-bootstrap-default": {WINDOWS_BOOTSTRAP_DEFAULT_CASE},
     "windows-sftp-capture": WINDOWS_SFTP_CAPTURE_CASES[CLI_SUITE] | WINDOWS_SFTP_CAPTURE_CASES[PLATFORM_SUITE],
+}
+EXACT_UNIT_SUITES = {
+    "managed-create-new": (MANAGED_CREATE_NEW_CASES, "the CLI, journal and platform managed create-new"),
+    "windows-sftp-capture": (WINDOWS_SFTP_CAPTURE_CASES, "the CLI and platform Windows SFTP capture"),
 }
 
 
@@ -189,7 +269,8 @@ def check_attendance(report, lane):
     root = ElementTree.fromstring(data, parser=ElementTree.XMLParser(target=NoDoctype()))
     if root.tag != "testsuites" or root.get("name") != "nextest-run":
         raise ValueError("expected a nextest JUnit report")
-    if lane not in ("apfs-copy", "apfs-default", "windows-bootstrap-default", "windows-sftp-capture") and len(root) != 1:
+    if (lane not in EXACT_UNIT_SUITES and lane not in ("apfs-copy", "apfs-default", "windows-bootstrap-default")
+            and len(root) != 1):
         raise ValueError("expected one nextest JUnit suite")
 
     suites = {}
@@ -208,10 +289,11 @@ def check_attendance(report, lane):
 
     check_summary(root, sum(map(len, suites.values())))
     cases = {name: checked_cases(suite, name) for name, suite in suites.items()}
-    if lane == "windows-sftp-capture":
-        if cases.keys() != WINDOWS_SFTP_CAPTURE_CASES.keys():
-            raise ValueError("expected exactly the CLI and platform Windows SFTP capture unit-test suites")
-        for suite, expected in WINDOWS_SFTP_CAPTURE_CASES.items():
+    if lane in EXACT_UNIT_SUITES:
+        selected, label = EXACT_UNIT_SUITES[lane]
+        if cases.keys() != selected.keys():
+            raise ValueError(f"expected exactly {label} unit-test suites")
+        for suite, expected in selected.items():
             if missing := expected - cases[suite]:
                 raise ValueError(f"required {suite} testcases missing: {', '.join(sorted(missing))}")
             if unexpected := cases[suite] - expected:
@@ -261,8 +343,9 @@ def main():
         parser.exit(1, f"CLI {args.lane} attendance failed: {error}\n")
     for name in attended:
         suite = SFTP_SUITE if args.lane == "sftp-source" else CLI_SUITE
-        if args.lane == "windows-sftp-capture" and name in WINDOWS_SFTP_CAPTURE_CASES[PLATFORM_SUITE]:
-            suite = PLATFORM_SUITE
+        if args.lane in EXACT_UNIT_SUITES:
+            selected, _ = EXACT_UNIT_SUITES[args.lane]
+            suite = next(owner for owner, names in selected.items() if name in names)
         print(f"Passed {suite}::{name}")
 
 

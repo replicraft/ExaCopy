@@ -67,6 +67,32 @@
       "targets": ["x86_64-unknown-linux-gnu"],
       "purpose": "Check the default-off managed sync assembly and its exact native integration target without selecting CLI dispatch."
     },
+    "experimental-linux-managed-sync-prepared": {
+      "defaults": false,
+      "check_cli": false,
+      "feature_statuses": [],
+      "exact_features": [
+        "exacopy-cli/experimental-linux-managed-sync",
+        "exacopy-cli/experimental-linux-public-apply",
+        "exacopy-platform/experimental-linux-managed-sync"
+      ],
+      "targets": ["x86_64-unknown-linux-gnu"],
+      "purpose": "Compile the additive managed sync and public-stage features together for the existing read-only prepared component."
+    },
+    "experimental-linux-managed-create-new": {
+      "defaults": false,
+      "check_cli": false,
+      "feature_statuses": [],
+      "exact_features": [
+        "exacopy-cli/experimental-linux-managed-create-new",
+        "exacopy-cli/experimental-linux-managed-sync",
+        "exacopy-cli/experimental-linux-public-apply",
+        "exacopy-platform/experimental-linux-managed-create-new",
+        "exacopy-platform/experimental-linux-managed-sync"
+      ],
+      "targets": ["x86_64-unknown-linux-gnu"],
+      "purpose": "Compile the separately opted-in, held Linux managed create-new SDK and its prerequisite capabilities."
+    },
     "experimental-apfs-copy": {
       "defaults": false,
       "check_cli": false,
@@ -276,6 +302,17 @@
         "resolution_probe": [],
         "purpose": "Compose the exact owner-private managed sync policy, held Linux read lease and authenticated historical preview."
       },
+      "experimental-linux-managed-create-new": {
+        "status": "experimental",
+        "targets": ["x86_64-unknown-linux-gnu"],
+        "enables": [
+          "experimental-linux-managed-sync",
+          "experimental-linux-public-apply",
+          "exacopy-platform?/experimental-linux-managed-create-new"
+        ],
+        "resolution_probe": [],
+        "purpose": "Compose the separately enrolled held Linux managed create-new SDK."
+      },
       "experimental-ssh-capture": {
         "status": "experimental",
         "targets": ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"],
@@ -462,6 +499,13 @@
         "enables": ["dep:libc"],
         "resolution_probe": [],
         "purpose": "Observe exact native ext4 mount attributes for the experimental managed sync profile."
+      },
+      "experimental-linux-managed-create-new": {
+        "status": "experimental",
+        "targets": ["x86_64-unknown-linux-gnu"],
+        "enables": ["experimental-linux-managed-sync"],
+        "resolution_probe": [],
+        "purpose": "Expose the held native managed create-new effect capabilities."
       },
       "experimental-windows-copy": {
         "status": "experimental",

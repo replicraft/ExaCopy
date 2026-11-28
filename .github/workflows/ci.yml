@@ -83,10 +83,16 @@ jobs:
         run: |
           bash .github/ci/capture.sh cli-default-profile cargo +1.100.0 clippy --locked \
             -p exacopy-cli --all-targets --no-default-features -- -D warnings
-          for feature in experimental-ssh-capture experimental-ssh-wireguard experimental-verified-prefix-resume experimental-linux-public-apply; do
+          for feature in experimental-ssh-capture experimental-ssh-wireguard experimental-verified-prefix-resume experimental-linux-public-apply experimental-linux-managed-sync; do
             bash .github/ci/capture.sh "cli-$feature-profile" cargo +1.100.0 clippy --locked \
               -p exacopy-cli --all-targets --no-default-features --features "$feature" -- -D warnings
           done
+          bash .github/ci/capture.sh cli-experimental-linux-managed-sync-prepared-profile cargo +1.100.0 clippy --locked \
+            -p exacopy-cli --all-targets --no-default-features \
+            --features experimental-linux-managed-sync,experimental-linux-public-apply -- -D warnings
+          bash .github/ci/capture.sh cli-experimental-linux-managed-create-new-profile cargo +1.100.0 clippy --locked \
+            -p exacopy-cli --all-targets --no-default-features \
+            --features experimental-linux-managed-create-new -- -D warnings
       - name: Install nextest
         id: nextest
         if: ${{ !cancelled() && steps.rust.outcome == 'success' }}
@@ -208,6 +214,52 @@ jobs:
             -E 'test(/^(args::parser::sync_managed::tests::(prepare_recreate_|signed_recreate_)|sync_preview::managed_command::(recreate|export_recreate)::tests::|assembly::linux::managed_sync::manual_recreate::tests::)/)'
           bash .github/ci/capture.sh experimental-linux-managed-sync-cli-attendance \
             python3 -B .github/ci/cli_opt_in_attendance.py managed-sync-recreate "$report"
+      - name: Record managed create-new control inputs
+        id: managed-create-new-inputs
+        if: ${{ !cancelled() && steps.nextest.outcome == 'success' && runner.os == 'Linux' }}
+        run: |
+          mapfile -t inputs < .github/ci/managed_create_new_inputs.txt
+          test "${#inputs[@]}" -gt 0
+          LC_ALL=C sort -cu .github/ci/managed_create_new_inputs.txt
+          git ls-files --error-unmatch -- "${inputs[@]}" >/dev/null
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --quiet HEAD -- "${inputs[@]}"
+          for path in "${inputs[@]}"; do
+            test -f "$path" && test ! -L "$path" || exit 1
+          done
+          bash .github/ci/capture.sh managed-create-new-inputs-before sha256sum -- "${inputs[@]}"
+      - name: Run Linux managed create-new SDK and component controls
+        if: ${{ !cancelled() && steps.managed-create-new-inputs.outcome == 'success' }}
+        env:
+          CARGO_TARGET_DIR: target/experimental-linux-managed-sync
+        run: |
+          report=target/nextest/ci-experimental-linux-managed-create-new/junit.xml
+          rm -f -- "$report"
+          app='assembly::linux::(managed_sync::activation::(current|execute|parent_qualification)::tests::|public_stage::checked::managed::time::tests::)'
+          grant='assembly::linux::public_stage::grant::tests::(a_parent_clock_refusal_retires_the_child_after_the_actual_child_update|the_actual_failed_sample_retires_the_child_before_projecting_to_parent)$'
+          journal='durable::managed::tests::'
+          ledger='linux::sync_profile_store::action_slot::execution::(claim|segment(::intent)?)::tests::'
+          job='linux::sync_preview::managed::execution::child_job::(publication::tests::|tests::(creation_gate_|managed_child_inventory_|managed_child_scope_))'
+          bash .github/ci/capture.sh experimental-linux-managed-create-new cargo +1.100.0 nextest run --locked \
+            -p exacopy-cli -p exacopy-journal -p exacopy-platform --lib --no-default-features \
+            --features exacopy-cli/experimental-linux-managed-create-new \
+            --profile ci-experimental-linux-managed-create-new --no-tests fail \
+            -E "test(/^($app|$grant|$journal|$ledger|$job)/)"
+          bash .github/ci/capture.sh experimental-linux-managed-create-new-attendance \
+            python3 -B .github/ci/cli_opt_in_attendance.py managed-create-new "$report"
+      - name: Recheck managed create-new control inputs
+        if: ${{ !cancelled() && steps.managed-create-new-inputs.outcome == 'success' }}
+        run: |
+          mapfile -t inputs < .github/ci/managed_create_new_inputs.txt
+          test "${#inputs[@]}" -gt 0
+          for path in "${inputs[@]}"; do
+            test -f "$path" && test ! -L "$path" || exit 1
+          done
+          bash .github/ci/capture.sh managed-create-new-inputs-after sha256sum -- "${inputs[@]}"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          evidence="$RUNNER_TEMP/exacopy-evidence"
+          bash .github/ci/capture.sh managed-create-new-inputs-match cmp \
+            "$evidence/managed-create-new-inputs-before.log" "$evidence/managed-create-new-inputs-after.log"
       - name: Run P-071 Linux reservation fixture
         if: ${{ !cancelled() && steps.rust.outcome == 'success' && runner.os == 'Linux' }}
         run: |
@@ -303,6 +355,7 @@ jobs:
             target/nextest/ci-experimental-linux-public-apply/junit.xml
             target/nextest/ci-experimental-linux-public-command/junit.xml
             target/nextest/ci-experimental-linux-managed-sync/junit.xml
+            target/nextest/ci-experimental-linux-managed-create-new/junit.xml
             target/nextest/ci-experimental-apfs-copy/junit.xml
             target/nextest/ci-experimental-windows-bootstrap-inspect/junit.xml
             target/nextest/ci-experimental-windows-capture-descriptor/junit-geometry.xml

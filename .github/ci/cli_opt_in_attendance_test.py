@@ -6,6 +6,7 @@ import unittest
 from xml.etree import ElementTree
 
 from cli_opt_in_attendance import (
+    MANAGED_CREATE_NEW_CASES,
     MAX_REPORT_BYTES,
     PUBLIC_STAGE_CASES,
     REMOTE_CASE,
@@ -241,6 +242,55 @@ class CliOptInAttendanceTests(unittest.TestCase):
         self.write_xml(root)
         with self.assertRaisesRegex(ValueError, "lacks a successful execution record"):
             check_attendance(self.report, "managed-sync-recreate")
+
+    def test_managed_create_new_requires_each_exact_owning_case(self):
+        cli = sorted(MANAGED_CREATE_NEW_CASES["exacopy-cli"])
+        journal = sorted(MANAGED_CREATE_NEW_CASES["exacopy-journal"])
+        platform = sorted(MANAGED_CREATE_NEW_CASES["exacopy-platform"])
+        self.assertEqual((len(cli), len(journal), len(platform)), (20, 10, 10))
+        expected_cli = (
+            "managed_sync::activation::current::tests::selected_body_and_digest_match_the_independent_literal",
+            "managed_sync::activation::execute::tests::common_window_uses_exact_child_and_parent_bounds",
+            "managed_sync::activation::execute::tests::unprovisioned_child_refuses_before_opening_profile",
+            "managed_sync::activation::execute::tests::wrong_host_confirmation_never_opens_child_enrollment",
+            "managed_sync::activation::parent_qualification::tests::exact_current_and_independent_parent_envelope_match",
+            "public_stage::checked::managed::time::tests::active_ledger_time_requires_original_live_guard_without_relocking",
+            "public_stage::grant::tests::the_actual_failed_sample_retires_the_child_before_projecting_to_parent",
+        )
+        for name in expected_cli:
+            self.assertIn(f"assembly::linux::{name}", cli)
+        self.assertIn("durable::managed::tests::managed_writer_confirms_exact_literal_chain_on_the_same_segment", journal)
+        self.assertIn(
+            "linux::sync_profile_store::action_slot::execution::claim::tests::claim_budget_counts_interruptions_across_progress",
+            platform,
+        )
+        self.write_report(cli, (("exacopy-journal", journal), ("exacopy-platform", platform)))
+        expected = sorted(cli + journal + platform)
+        self.assertEqual(check_attendance(self.report, "managed-create-new"), expected)
+        for missing in expected:
+            with self.subTest(missing=missing):
+                self.write_report([name for name in cli if name != missing], (
+                    ("exacopy-journal", [name for name in journal if name != missing]),
+                    ("exacopy-platform", [name for name in platform if name != missing]),
+                ))
+                with self.assertRaisesRegex(ValueError, f"required .* testcases missing: {missing}$"):
+                    check_attendance(self.report, "managed-create-new")
+
+    def test_managed_create_new_refuses_wrong_owner_extra_case_and_skipped_case(self):
+        cli = sorted(MANAGED_CREATE_NEW_CASES["exacopy-cli"])
+        journal = sorted(MANAGED_CREATE_NEW_CASES["exacopy-journal"])
+        platform = ("exacopy-platform", sorted(MANAGED_CREATE_NEW_CASES["exacopy-platform"]))
+        self.write_report(cli, (("exacopy-journal::integration", journal), platform))
+        with self.assertRaisesRegex(ValueError, "exactly the CLI, journal and platform"):
+            check_attendance(self.report, "managed-create-new")
+        self.write_report(cli, (("exacopy-journal", journal + [OTHER_CASE]), platform))
+        with self.assertRaisesRegex(ValueError, "unexpected exacopy-journal testcases"):
+            check_attendance(self.report, "managed-create-new")
+        root = self.write_report(cli, (("exacopy-journal", journal), platform))
+        ElementTree.SubElement(root[0][0], "skipped")
+        self.write_xml(root)
+        with self.assertRaisesRegex(ValueError, "lacks a successful execution record"):
+            check_attendance(self.report, "managed-create-new")
 
     def test_windows_bootstrap_requires_every_completed_owning_case(self):
         self.write_report(WINDOWS_BOOTSTRAP_EXPECTED)
