@@ -33,6 +33,9 @@ use crate::{ROOT_NAMES, SUBJECT};
 
 #[path = "approval_slot_edges.rs"]
 pub(super) mod edges;
+#[path = "approval_slot_history.rs"]
+mod history;
+pub(super) use history::exercise as exercise_history;
 #[path = "approval_host_refusals.rs"]
 mod host_refusals;
 
@@ -385,7 +388,21 @@ fn origin(
 	allocation: [u8; 16],
 ) -> TestResult<(Frame, ChainHead)> {
 	let mut bytes = Vec::with_capacity(MANAGED_ACTION_PREPARED_FRAME_BYTES);
-	let payload = encode_managed_action_prepared(&ManagedActionPrepared {
+	let payload = encode_managed_action_prepared(&origin_fields(review, enrollment, allocation)?)?;
+	let head = FrameWriter::new(&mut bytes, ChainHead::start())
+		.append(FrameKind::ManagedActionPrepared, &payload)?;
+	let frame = bytes
+		.try_into()
+		.map_err(|_| "unexpected origin frame extent")?;
+	Ok((frame, head))
+}
+
+fn origin_fields(
+	review: &ApprovalReview,
+	enrollment: &ApprovalEnrollment<'_>,
+	allocation: [u8; 16],
+) -> TestResult<ManagedActionPrepared> {
+	Ok(ManagedActionPrepared {
 		enrollment: enrollment.origin_ids[0],
 		allocation,
 		profile: enrollment.ordinary_owner.0,
@@ -404,13 +421,7 @@ fn origin(
 		},
 		slot: enrollment.role_projections[0],
 		segment: enrollment.role_projections[1],
-	})?;
-	let head = FrameWriter::new(&mut bytes, ChainHead::start())
-		.append(FrameKind::ManagedActionPrepared, &payload)?;
-	let frame = bytes
-		.try_into()
-		.map_err(|_| "unexpected origin frame extent")?;
-	Ok((frame, head))
+	})
 }
 
 fn expected(file: &File) -> TestResult<ManagedSyncExpectedObject> {

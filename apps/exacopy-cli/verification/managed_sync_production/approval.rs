@@ -6,7 +6,8 @@ use ed25519_dalek::SigningKey;
 use exacopy_cli::assembly::linux::managed_sync::ManualRecreatePlanIds;
 use exacopy_cli::assembly::linux::managed_sync::activation::{
 	ApprovalEnrollment, ApprovalError, ApprovalInput, ApprovalOperation, ApprovalProfile,
-	ApprovalReview, ApprovalSelection, encode_host_selection, prepare_recreate_approval,
+	ApprovalReview, ApprovalSelection, PreparedApprovalInput, PreparedRecreate,
+	encode_host_selection, prepare_recreate_approval, with_scoped_prepared_recreate,
 };
 use exacopy_cli::assembly::linux::{CopyRoots, LocalApplyQualificationEnrollment, plan_new_file};
 use exacopy_endpoint::UnixComponent;
@@ -19,7 +20,7 @@ use exacopy_model::{SyncConflict, SyncSide};
 use exacopy_plan::workflow_sync::decode_envelope;
 use exacopy_plan::workflow_sync::recreate::{RecreateAction, RecreateParent, parent_signing_input};
 use exacopy_plan::{PlanBody, PlanEntry};
-use exacopy_platform::linux::{DestinationRoot, ReadRoot};
+use exacopy_platform::linux::{DestinationRoot, PreparedManagedActionError, ReadRoot};
 use exacopy_transfer::linux::PlanAttempt;
 
 use super::{Sandbox, TestResult};
@@ -292,6 +293,35 @@ pub(super) fn exercise(
 			roots,
 		},
 		&mut scratch,
+	)?;
+	slot::exercise_history(
+		&slot,
+		&selection,
+		action,
+		[host_digest, activation_digest],
+		|native| {
+			let result = with_scoped_prepared_recreate(
+				&selection,
+				PreparedApprovalInput {
+					approval: input(host_digest),
+					slot: native,
+					grant: &signed.grant,
+					parent: &signed.parent,
+					activation: &activation,
+					activation_digest,
+				},
+				roots,
+				&mut scratch,
+				now,
+				|_: PreparedRecreate<'_>| -> Result<(), ApprovalError> {
+					panic!("a successor reached the origin-only preparation callback")
+				},
+			);
+			assert!(matches!(
+				result,
+				Err(ApprovalError::Prepared(PreparedManagedActionError::Bounds))
+			));
+		},
 	)?;
 	Ok(())
 }

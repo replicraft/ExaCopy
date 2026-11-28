@@ -25,9 +25,13 @@ use super::{
 	verify_owner_identity, with_held_history_view,
 };
 
+mod action_history;
 mod prepared;
 mod wire;
 
+pub use action_history::{
+	ManagedActionHistoryError, ManagedActionHistorySelection, inspect_managed_action_history,
+};
 pub use prepared::{PreparedApprovalInput, PreparedRecreate, with_scoped_prepared_recreate};
 
 /// Independently selected immutable review and child coordinates.

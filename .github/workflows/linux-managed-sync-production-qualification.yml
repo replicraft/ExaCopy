@@ -221,6 +221,8 @@ jobs:
           for file in crates/platform/exacopy-platform/verification/sync_history_ext4/run.py \
             "$verification/fixture.toml" "$verification/run.py" "$verification/test_runner.py" \
             "$verification/approval.rs" "$verification/approval_slot.rs" \
+            "$verification/approval_slot_history.rs" \
+            apps/exacopy-cli/src/assembly/linux/managed_sync/activation/action_history.rs \
             "$verification/managed_recreate_wire_controls.py" \
             apps/exacopy-cli/verification/managed_approval_wire/vectors.hex; do
             test -f "$file" && test ! -L "$file" || exit 1
