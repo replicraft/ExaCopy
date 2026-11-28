@@ -28,7 +28,7 @@ mod history_scope;
 mod managed;
 #[cfg(feature = "experimental-linux-managed-sync")]
 mod managed_mount;
-mod names;
+pub(in crate::linux) mod names;
 mod namespaces;
 #[cfg(test)]
 mod tests;
@@ -39,6 +39,8 @@ pub use history_scope::SyncHistoryLocation;
 pub(in crate::linux) use history_scope::unique_mount_id;
 #[cfg(feature = "experimental-linux-managed-sync")]
 pub(in crate::linux) use managed::ManagedSyncPreparationLease;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::linux) use managed::{ManagedChildCustody, inventory};
 #[cfg(feature = "experimental-linux-managed-sync")]
 pub use managed::{
 	ManagedSyncError, ManagedSyncExpectedObject, ManagedSyncExpectedRoot, ManagedSyncNativeScope,

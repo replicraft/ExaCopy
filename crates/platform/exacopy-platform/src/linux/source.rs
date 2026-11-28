@@ -224,6 +224,13 @@ pub struct SourceFile {
 	observation: SourceObservation,
 }
 
+#[cfg(feature = "experimental-linux-managed-create-new")]
+impl SourceFile {
+	pub(in crate::linux) fn managed_retained_fd(&self) -> std::os::fd::BorrowedFd<'_> {
+		self.file.as_fd()
+	}
+}
+
 impl fmt::Debug for SourceFile {
 	fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
 		formatter

@@ -19,12 +19,22 @@ use super::{
 	SyncProfileStoreRecord, mount_id, open_child,
 };
 
+#[cfg(feature = "experimental-linux-managed-create-new")]
+mod execution;
 mod preparation;
 mod role_bytes;
 #[cfg(test)]
 mod tests;
 
 use PreparedManagedActionError as Error;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::linux) use execution::NativeIntentReadback;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub use execution::{
+	Boundary, ClaimAdmission, ClaimEffect, ClaimError, ConfirmedChildGate, ExpectedParentSubstrate,
+	FrameControl, FrameGuard, FrameKind, FrameWindow, ManagedSegment, MutableActionScope,
+	MutableScopeRequest, ParentSubstrate, SpentAction,
+};
 pub use preparation::{PreparedActionRoleFacts, PreparedManagedActionView};
 pub use role_bytes::PreparedActionRoleBytes;
 
@@ -114,12 +124,22 @@ impl<'store> SyncProfileStoreRecord<'store> {
 		pair: &'view ManagedSyncPreparationLease<'held, 'selection>,
 		selection: PreparedActionSlotSelection<'view>,
 	) -> Result<HeldActionSlot<'view, 'store, 'held, 'selection>, Error> {
+		self.open_action_slot_with(history, pair, selection, Self::recheck)
+	}
+
+	fn open_action_slot_with<'view, 'held, 'selection>(
+		&'view self,
+		history: &'view SyncProfileHistory,
+		pair: &'view ManagedSyncPreparationLease<'held, 'selection>,
+		selection: PreparedActionSlotSelection<'view>,
+		policy_check: fn(&Self) -> Result<(), SyncProfileStoreError>,
+	) -> Result<HeldActionSlot<'view, 'store, 'held, 'selection>, Error> {
 		if selection.extent > selection.limit
 			|| !u64::try_from(selection.limit.get()).is_ok_and(|limit| limit <= MAX_FILE_LENGTH)
 		{
 			return Err(Error::Bounds);
 		}
-		self.recheck().map_err(Error::Policy)?;
+		policy_check(self).map_err(Error::Policy)?;
 		pair.recheck_roots().map_err(Error::Pair)?;
 		let name = selection.name.as_bytes();
 		let directory = open_child(&self.lease, name).map_err(Error::Directory)?;
@@ -135,7 +155,9 @@ impl<'store> SyncProfileStoreRecord<'store> {
 				error.into()
 			})
 		})?;
-		check_scope(self, history, pair, selection, &directory, stamp)?;
+		check_scope(self, history, pair, selection, &directory, stamp, || {
+			policy_check(self)
+		})?;
 		let segment = Pin::open_selected(
 			&directory,
 			FIRST_SEGMENT.as_bytes(),
@@ -157,7 +179,7 @@ impl<'store> SyncProfileStoreRecord<'store> {
 			stamp,
 			segment,
 		};
-		slot.recheck()?;
+		slot.recheck_with(|| policy_check(self))?;
 		Ok(slot)
 	}
 }
@@ -177,6 +199,13 @@ impl HeldActionSlot<'_, '_, '_, '_> {
 	}
 
 	fn recheck(&self) -> Result<(), Error> {
+		self.recheck_with(|| self.record.recheck())
+	}
+
+	fn recheck_with(
+		&self,
+		policy_check: impl Fn() -> Result<(), SyncProfileStoreError>,
+	) -> Result<(), Error> {
 		check_scope(
 			self.record,
 			self.history,
@@ -184,6 +213,7 @@ impl HeldActionSlot<'_, '_, '_, '_> {
 			self.selection,
 			&self.directory,
 			self.stamp,
+			policy_check,
 		)?;
 		self.segment
 			.check_selected(&self.directory, self.selection.unique_mount)
@@ -198,9 +228,23 @@ fn check_scope(
 	selection: PreparedActionSlotSelection<'_>,
 	directory: &File,
 	stamp: DirectoryStamp,
+	policy_check: impl Fn() -> Result<(), SyncProfileStoreError>,
 ) -> Result<(), Error> {
-	record.recheck().map_err(Error::Policy)?;
+	policy_check().map_err(Error::Policy)?;
 	pair.recheck_roots().map_err(Error::Pair)?;
+	check_slot_roles(record, history, pair, selection, directory, stamp)?;
+	pair.recheck_roots().map_err(Error::Pair)?;
+	policy_check().map_err(Error::Policy)
+}
+
+fn check_slot_roles(
+	record: &SyncProfileStoreRecord<'_>,
+	history: &SyncProfileHistory,
+	pair: &ManagedSyncPreparationLease<'_, '_>,
+	selection: PreparedActionSlotSelection<'_>,
+	directory: &File,
+	stamp: DirectoryStamp,
+) -> Result<(), Error> {
 	record
 		.store
 		.check_action_slot_scope(history, pair.held_roots(), directory)
@@ -213,8 +257,7 @@ fn check_scope(
 			return Err(Error::Directory(SyncProfileStoreError::Changed));
 		}
 	}
-	pair.recheck_roots().map_err(Error::Pair)?;
-	record.recheck().map_err(Error::Policy)
+	Ok(())
 }
 
 fn observe_directory(

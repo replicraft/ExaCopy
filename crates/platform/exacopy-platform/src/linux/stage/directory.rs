@@ -260,6 +260,20 @@ impl<'root> StageDirectory<'root> {
 		WriteStage::create_admitted(self, name, target, binding, enter)
 	}
 
+	#[cfg(feature = "experimental-linux-managed-create-new")]
+	pub(super) fn copy_job(&self) -> Option<&JobDirectory<'_>> {
+		if let StageParent::CopyJob(job) = self.parent {
+			Some(job)
+		} else {
+			None
+		}
+	}
+
+	#[cfg(feature = "experimental-linux-managed-create-new")]
+	pub(super) fn raw_name(&self) -> &OsStr {
+		self.name.as_os_str()
+	}
+
 	pub(super) fn is_fresh_job_stage(&self) -> bool {
 		matches!(self.parent, StageParent::CopyJob(_))
 	}

@@ -11,7 +11,11 @@ use rustix::io::Errno;
 use super::mount_observation::ProcMounts;
 use super::{DestinationRoot, ReadRoot, StageError};
 
+#[cfg(feature = "experimental-linux-managed-create-new")]
+mod managed_parent;
 mod mount;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::linux) use managed_parent::check_parent_role_mounts;
 mod remote_destination;
 
 pub use remote_destination::{
@@ -148,17 +152,7 @@ pub fn observe_process_crash_environment(
 		.check_current()
 		.map_err(ProcessCrashProfileError::Destination)?;
 	let proc = ProcMounts::open().map_err(proc_error)?;
-	if proc
-		.root_file(c"sys/kernel/osrelease", MAX_KERNEL_FIELD_BYTES)
-		.map_err(proc_error)?
-		!= KERNEL_RELEASE
-		|| proc
-			.root_file(c"sys/kernel/version", MAX_KERNEL_FIELD_BYTES)
-			.map_err(proc_error)?
-			!= KERNEL_BUILD
-	{
-		return Err(ProcessCrashProfileError::UnsupportedKernel);
-	}
+	check_kernel(&proc)?;
 	let boot_id = parse_boot_id(
 		&proc
 			.root_file(c"sys/kernel/random/boot_id", KERNEL_BOOT_ID_BYTES)
@@ -192,6 +186,21 @@ pub fn observe_process_crash_environment(
 		unique_mount: destination_mount.unique_id,
 		device: destination_mount.device,
 	})
+}
+
+fn check_kernel(proc: &ProcMounts) -> Result<(), ProcessCrashProfileError> {
+	if proc
+		.root_file(c"sys/kernel/osrelease", MAX_KERNEL_FIELD_BYTES)
+		.map_err(proc_error)?
+		!= KERNEL_RELEASE
+		|| proc
+			.root_file(c"sys/kernel/version", MAX_KERNEL_FIELD_BYTES)
+			.map_err(proc_error)?
+			!= KERNEL_BUILD
+	{
+		return Err(ProcessCrashProfileError::UnsupportedKernel);
+	}
+	Ok(())
 }
 
 fn proc_error(error: io::Error) -> ProcessCrashProfileError {

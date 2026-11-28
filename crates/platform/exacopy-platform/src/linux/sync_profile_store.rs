@@ -24,6 +24,14 @@ mod scope;
 #[cfg(test)]
 mod tests;
 
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::linux) use action_slot::NativeIntentReadback;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub use action_slot::{
+	Boundary, ClaimAdmission, ClaimEffect, ClaimError, ConfirmedChildGate, ExpectedParentSubstrate,
+	FrameControl, FrameGuard, FrameKind, FrameWindow, ManagedSegment, MutableActionScope,
+	MutableScopeRequest, ParentSubstrate, SpentAction,
+};
 #[cfg(feature = "experimental-linux-managed-sync")]
 pub use action_slot::{
 	PreparedActionRoleBytes, PreparedActionRoleFacts, PreparedActionSlotSelection,

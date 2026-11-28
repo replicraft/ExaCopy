@@ -9,6 +9,8 @@ use super::super::super::source::{SourceObservation, SourceTimestamp};
 use super::{ClosedStage, StageError, check_content_stamp};
 
 mod checked_publication;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::linux) use checked_publication::PublishedPin;
 pub use checked_publication::{CheckedStageError, NativePublishedStage};
 
 #[cfg(test)]

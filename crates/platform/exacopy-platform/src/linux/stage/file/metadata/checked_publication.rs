@@ -17,6 +17,11 @@ use crate::linux::handle::{FileIdentity, mount_id};
 use crate::linux::stage::PublicationNames;
 use crate::linux::{DirectoryBarriersError, PublishError, StageError, TargetStatus};
 
+#[cfg(feature = "experimental-linux-managed-create-new")]
+mod pin;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::linux) use pin::PublishedPin;
+
 #[cfg(test)]
 mod tests;
 

@@ -24,6 +24,8 @@ mod execution;
 
 pub use error::ManagedSyncError;
 pub(in crate::linux) use execution::ManagedSyncPreparationLease;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::linux) use execution::{ManagedChildCustody, inventory};
 
 const PRIVATE_MODE: Mode = Mode::RUSR.union(Mode::WUSR).union(Mode::XUSR);
 

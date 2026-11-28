@@ -20,6 +20,8 @@ pub use admission::JobDirectoryCreationError;
 mod capabilities;
 mod checkpoint;
 mod journal_names;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::linux) mod managed_apply;
 mod receipt;
 
 pub use apply::NativeHeldJobRecord;
@@ -184,6 +186,11 @@ impl JobDirectory<'_> {
 			self.identity,
 			self.root.mount,
 		)
+	}
+
+	#[cfg(feature = "experimental-linux-managed-create-new")]
+	pub(in crate::linux) fn raw_name(&self) -> &OsStr {
+		&self.name
 	}
 
 	pub(super) fn directory(&self) -> &File {

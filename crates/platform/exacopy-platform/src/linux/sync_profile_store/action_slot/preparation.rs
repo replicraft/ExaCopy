@@ -58,7 +58,14 @@ impl SyncProfileStoreRecord<'_> {
 	}
 }
 
-impl<'selection> PreparedManagedActionView<'_, 'selection> {
+impl<'held, 'selection> PreparedManagedActionView<'held, 'selection> {
+	#[cfg(feature = "experimental-linux-managed-create-new")]
+	pub(super) fn from_slot_for_execution(
+		slot: &'held HeldActionSlot<'held, 'held, 'held, 'selection>,
+	) -> Self {
+		Self { slot }
+	}
+
 	/// Borrows the independently selected protected history directory.
 	#[must_use]
 	pub const fn history(&self) -> &SyncProfileHistory {
@@ -106,7 +113,15 @@ impl<'selection> PreparedManagedActionView<'_, 'selection> {
 	/// # Errors
 	/// Refuses changed native observations on the original profile or either slot role.
 	pub fn native_facts(&self) -> Result<PreparedActionRoleFacts<'_>, PreparedManagedActionError> {
-		let [root, _] = self.recheck_roots()?;
+		self.native_facts_using(|| self.recheck())
+	}
+
+	pub(super) fn native_facts_using(
+		&self,
+		recheck: impl Fn() -> Result<(), PreparedManagedActionError>,
+	) -> Result<PreparedActionRoleFacts<'held>, PreparedManagedActionError> {
+		recheck()?;
+		let [root, _] = self.slot.pair.recheck_roots().map_err(Error::Pair)?;
 		let profile = &self.slot.record.lease;
 		let system = |cause| Error::Scope(SyncProfileStoreError::System(cause));
 		let changed = || Error::Scope(SyncProfileStoreError::Changed);
@@ -138,7 +153,7 @@ impl<'selection> PreparedManagedActionView<'_, 'selection> {
 			uid,
 			gid,
 		};
-		self.recheck()?;
+		recheck()?;
 		Ok(facts)
 	}
 }

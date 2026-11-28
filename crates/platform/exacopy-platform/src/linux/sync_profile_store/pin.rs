@@ -14,8 +14,13 @@ use super::{BELOW, FileIdentity, PRIVATE_FILE, SyncProfileStoreError, mount_id};
 use crate::linux::SourceTimestamp;
 use crate::linux::owner_seed::{KEY_NAME, OWNER_SEED_BYTES};
 use crate::linux::source::reopen_regular_without_atime;
+
+#[cfg(feature = "experimental-linux-managed-create-new")]
+mod execution;
 #[cfg(feature = "experimental-linux-managed-sync")]
 use crate::linux::{ManagedSyncExpectedObject, source::ReadError, sync_preview::unique_mount_id};
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(super) use execution::AppendPin;
 
 #[cfg(feature = "experimental-linux-managed-sync")]
 pub(super) struct SelectedPin {
@@ -35,6 +40,11 @@ pub(super) struct Stamp {
 }
 
 impl Stamp {
+	#[cfg(feature = "experimental-linux-managed-create-new")]
+	pub(super) const fn group(self) -> u32 {
+		self.group
+	}
+
 	pub(super) fn observe(
 		fd: impl AsFd,
 		owner: u32,

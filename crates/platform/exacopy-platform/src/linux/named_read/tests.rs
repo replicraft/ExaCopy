@@ -4,6 +4,13 @@ use std::path::PathBuf;
 
 use super::{NamedReadView, ReadError, ReadRoot, ReadView, UnixComponent};
 
+#[cfg(feature = "experimental-linux-managed-create-new")]
+use super::ManagedCopySourceRoot;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+use exacopy_endpoint::linux_apply::ExactSourceRoot as _;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+use exacopy_endpoint::linux_copy::CopySourceRoot as _;
+
 #[test]
 fn recheck_distinguishes_a_changed_source_from_a_rebound_name() {
 	let scratch = Scratch::create();
@@ -13,6 +20,15 @@ fn recheck_distinguishes_a_changed_source_from_a_rebound_name() {
 	let name = UnixComponent::new(b"selected").unwrap();
 	let view = NamedReadView::open(&root, name).unwrap();
 	view.recheck_observation().unwrap();
+	#[cfg(feature = "experimental-linux-managed-create-new")]
+	let (adapter, actual) = {
+		let adapter = ManagedCopySourceRoot::new(&view);
+		let actual = adapter.open_regular(name).unwrap();
+		let mut buffer = [0; 9];
+		actual.read_exact_at(0, &mut buffer).unwrap();
+		assert_eq!(&buffer, b"held file");
+		(adapter, actual)
+	};
 
 	fs::write(&selected, b"modified and longer").unwrap();
 	assert!(matches!(
@@ -27,6 +43,17 @@ fn recheck_distinguishes_a_changed_source_from_a_rebound_name() {
 		view.recheck_observation(),
 		Err(ReadError::IdentityChanged)
 	));
+	#[cfg(feature = "experimental-linux-managed-create-new")]
+	{
+		assert!(matches!(
+			adapter.open_regular(name),
+			Err(ReadError::IdentityChanged)
+		));
+		assert!(matches!(
+			adapter.recheck_exact_regular_name(name, &actual),
+			Err(ReadError::IdentityChanged)
+		));
+	}
 	assert_eq!(fs::read(selected).unwrap(), b"held file");
 }
 

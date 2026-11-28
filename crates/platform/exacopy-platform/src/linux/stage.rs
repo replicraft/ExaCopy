@@ -8,6 +8,8 @@ pub(super) mod selected_stream;
 
 pub use directory::{DestinationRoot, StageDirectory};
 pub use error::{DirectoryBarriersError, PublishError, StageError};
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::linux) use file::metadata::PublishedPin;
 pub use file::{CheckedStageError, ClosedStage, NativePublishedStage, WriteStage};
 pub use selected_stream::{
 	SelectedStreamGateRequest, SelectedStreamLocation, SelectedStreamMetadataReady,

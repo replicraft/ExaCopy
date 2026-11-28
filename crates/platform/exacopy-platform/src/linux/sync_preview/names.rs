@@ -16,7 +16,7 @@ const DIRECTORY_SCRATCH_BYTES: usize = 4096;
 
 // A casefolded or case-insensitive lookup can resolve a differently spelled
 // entry. Compare raw dirent bytes and the held inode independently of lookup.
-pub(super) fn confirm(
+pub(in crate::linux) fn confirm(
 	parent: impl AsFd,
 	name: UnixComponent<'_>,
 	expected: Option<FileIdentity>,

@@ -5,6 +5,8 @@ mod guarded_staging;
 mod handle;
 mod job;
 mod journal_segment;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub mod managed_create_new;
 mod mount_observation;
 mod named_read;
 mod owner_seed;

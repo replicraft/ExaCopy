@@ -317,3 +317,40 @@ fn identity(path: &Path) -> (u64, u64) {
 	let stat = fs::symlink_metadata(path).unwrap();
 	(stat.dev(), stat.ino())
 }
+
+#[cfg(feature = "experimental-linux-managed-create-new")]
+#[test]
+#[ignore = "requires an owned fixture with the selected Linux unique-mount model"]
+fn original_managed_pin_allows_guarded_receipt_then_refuses_rebound_target() {
+	use std::io::Write as _;
+
+	with_stage(|fixture, job, closed, binding, _| {
+		let original = identity(&fixture.path("job/stage/part"));
+		let target = fixture.path("target");
+		let retained = fixture.path("retained-original");
+		let mount = crate::linux::sync_preview::unique_mount_id(job.directory()).unwrap();
+		let held = closed
+			.publish_checked(authorization(binding), || Ok::<_, ()>(()), |(), _| Ok(()))
+			.unwrap();
+		let group = std::num::NonZeroU32::new(job.directory().metadata().unwrap().gid()).unwrap();
+		let pin = held.pin_managed_publication(mount, group).unwrap();
+		drop(held);
+		pin.recheck().unwrap();
+
+		let gate = FixtureAdmission::default();
+		let _receipt = job
+			.seal_fresh_receipt_admitted(b"fixture receipt", &gate)
+			.unwrap();
+		pin.recheck()
+			.expect("fixed job identity survives authorized nested receipt creation");
+
+		fs::rename(&target, &retained).unwrap();
+		let mut incumbent = fs::File::create_new(&target).unwrap();
+		incumbent.write_all(PAYLOAD).unwrap();
+		assert!(matches!(pin.recheck(), Err(StageError::IdentityChanged)));
+		assert_eq!(identity(&retained), original);
+		assert_ne!(identity(&target), original);
+		assert_eq!(fs::read(retained).unwrap(), PAYLOAD);
+		assert_eq!(fs::read(target).unwrap(), PAYLOAD);
+	});
+}

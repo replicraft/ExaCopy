@@ -3,6 +3,11 @@ use exacopy_endpoint::{ReadView, UnixComponent};
 
 use super::{FileIdentity, ReadError, ReadRoot, SourceFile, SourceObservation};
 
+#[cfg(feature = "experimental-linux-managed-create-new")]
+mod managed_copy;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub use managed_copy::ManagedCopySourceRoot;
+
 #[cfg(test)]
 mod tests;
 

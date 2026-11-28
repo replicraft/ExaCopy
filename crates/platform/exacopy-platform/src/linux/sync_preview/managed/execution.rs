@@ -1,4 +1,12 @@
+#[cfg(feature = "experimental-linux-managed-create-new")]
+use std::fs::File;
+
 use rustix::fs::FlockOperation;
+
+#[cfg(feature = "experimental-linux-managed-create-new")]
+mod child_job;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::linux) use child_job::{ManagedChildCustody, inventory};
 
 use super::{
 	ManagedRootCustody, ManagedSyncError, ManagedSyncNativeScope, ManagedSyncPreviewPair,
@@ -35,6 +43,12 @@ impl<'selection> SyncPreviewRoots<'selection> {
 }
 
 impl<'selection> ManagedSyncPreparationLease<'_, 'selection> {
+	#[cfg(feature = "experimental-linux-managed-create-new")]
+	pub(in crate::linux) fn duplicate_locked_parent(&self) -> Result<File, ManagedSyncError> {
+		self.recheck_roots()?;
+		Ok(self.custody.locked_parent.try_clone()?.into())
+	}
+
 	/// Borrows the original held roots for physical role separation checks.
 	pub(in crate::linux) fn held_roots(&self) -> &SyncPreviewRoots<'selection> {
 		self.custody.roots
