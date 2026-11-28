@@ -4,31 +4,28 @@ use std::fmt;
 use std::path::Path;
 
 use ed25519_dalek::{SigningKey, VerifyingKey};
-use exacopy_endpoint::linux_copy::{CopyDestinationView, CopySourceRoot};
-use exacopy_endpoint::linux_job::JobFileIdentity;
 use exacopy_journal::{OwnerProfileId, PlanDigest};
 use exacopy_model::{SyncConflict, SyncSide};
-use exacopy_plan::{PlanBody, UnixTimestamp};
-use exacopy_platform::linux::{PublishError, ReadError, StageError};
-use exacopy_transfer::linux::sync_preview::HeldSyncPreview as _;
-use exacopy_transfer::linux::{LocalCopyPlan, PlanAttempt, PlanningRoots, plan_with_capabilities};
-use exacopy_transfer::sync_genesis::recreate::{
-	ExpectedRecreateExport, RecreateSourceEvidence, verify_recreate_export,
-};
-use exacopy_transfer::sync_genesis::{AuthenticatedSyncGenesis, ExpectedSyncGenesis};
+use exacopy_plan::UnixTimestamp;
+use exacopy_transfer::linux::PlanAttempt;
 
 use super::super::{CopyRoots, LocalApplyQualificationEnrollment};
-use crate::sync_preview::managed_policy::{ManagedPolicyPin, decode};
+use crate::sync_preview::managed_policy::decode;
 
 use super::acknowledgement::with_acknowledgement;
-use super::manual_recreate::{RecreateReview, prepare_current};
-use super::scope::{component, native_object};
 use super::{
-	ManagedHistoryPreview, ManagedSyncPreviewError, ManualRecreateError, ManualRecreatePlanIds,
-	verify_owner_identity, with_held_history_view,
+	ManagedSyncPreviewError, ManualRecreateError, ManualRecreatePlanIds, verify_owner_identity,
+	with_held_history_view,
 };
 
 mod action_history;
+mod bound;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+mod current;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+mod execute;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+mod parent_qualification;
 mod prepared;
 mod wire;
 
@@ -36,6 +33,15 @@ pub use action_history::{
 	ManagedActionHistoryError, ManagedActionHistorySelection, inspect_managed_action_history,
 };
 pub use prepared::{PreparedApprovalInput, PreparedRecreate, with_scoped_prepared_recreate};
+
+use bound::BoundApproval;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub use execute::{
+	CompletedManagedChild, ManagedAdmissionError, ManagedChildFailure, ManagedCloseoutError,
+	ManagedCreateNew, ManagedCreateNewArtifacts, ManagedCreateNewError,
+	ManagedCreateNewRegistration, ManagedCreateNewRevocation, ManagedCreateNewSelection,
+	ManagedIntentError, ManagedParentEnrollment, ManagedParentPrefix, execute_managed_create_new,
+};
 
 /// Independently selected immutable review and child coordinates.
 pub struct ApprovalReview {
@@ -299,166 +305,6 @@ pub fn prepare_recreate_approval(
 		},
 	)?;
 	Ok(artifacts)
-}
-
-struct BoundApproval<'call, 'selection, 'input, 'operation, 'root, Clock, S, D> {
-	selection: &'call ApprovalSelection<'selection>,
-	input: ApprovalInput<'input>,
-	operation: ApprovalOperation<'operation>,
-	roots: PlanningRoots<'root, S, D>,
-	scratch: &'call mut [u8],
-	now: &'call Clock,
-}
-
-struct VerifiedApproval {
-	artifacts: ApprovalArtifacts,
-	accepted_at: UnixTimestamp,
-}
-
-impl<Clock, S, D> BoundApproval<'_, '_, '_, '_, '_, Clock, S, D>
-where
-	Clock: Fn() -> Option<UnixTimestamp>,
-	S: CopySourceRoot<Error = ReadError>,
-	D: CopyDestinationView<Error = StageError>,
-{
-	fn verify(
-		self,
-		pin: &ManagedPolicyPin,
-		baseline: &AuthenticatedSyncGenesis<'_, '_>,
-		current: &ManagedHistoryPreview<'_, '_, '_>,
-		key: &VerifyingKey,
-	) -> Result<VerifiedApproval, ApprovalError> {
-		use ApprovalError as Error;
-
-		let Self {
-			selection,
-			input,
-			operation,
-			roots,
-			scratch,
-			now,
-		} = self;
-		let (review, enrollment) = (selection.review, selection.enrollment);
-		let checked_at = check_time(enrollment, now)?;
-		let candidate = prepare_current(
-			baseline,
-			current,
-			key,
-			pin.digest,
-			RecreateReview {
-				from: review.from,
-				conflict: review.conflict,
-				ids: review.ids,
-				expires_at: Some(review.expires_at),
-			},
-			scratch,
-		)
-		.map_err(Error::Review)?;
-		let subject = component(&current.policy.subject)?;
-		let history = &current.policy.history;
-		let old = baseline.root();
-		let expected = ExpectedSyncGenesis {
-			root_digest: enrollment.predecessor,
-			profile: current.identity.owner_profile,
-			revision: history.revision,
-			owner: key,
-			subject,
-			endpoints: *baseline.endpoints(),
-			scan: history.scan,
-		};
-		let verified = verify_recreate_export(
-			input.review,
-			&ExpectedRecreateExport {
-				history: &expected,
-				predecessor: [
-					history.root.reference,
-					old.endpoints[0],
-					old.endpoints[1],
-					old.leaf,
-				],
-				policy_digest: pin.digest,
-				pair_id: review.pair,
-				parent_id: review.parent,
-				action_id: review.action,
-				child_digest: review.child_digest,
-				created_at: review.ids.observed_at,
-				expires_at: review.expires_at,
-				now: checked_at,
-				root_aliases: candidate.roots.map(|root| root.child_alias),
-				from: review.from,
-				reviewed: review.conflict,
-				source: RecreateSourceEvidence {
-					native: native_object(candidate.source_identity)?,
-					child: candidate.source_identity.into(),
-					stream: candidate.source,
-				},
-			},
-		)
-		.map_err(|_| Error::Artifact)?;
-		if verified.parent_digest() != review.parent_digest
-			|| candidate.child.canonical_body() != input.review[2]
-			|| candidate.child.canonical_page() != input.review[3]
-		{
-			return Err(Error::Selection);
-		}
-		let [source, target] = match review.from {
-			SyncSide::Left => candidate.roots,
-			SyncSide::Right => [candidate.roots[1], candidate.roots[0]],
-		};
-		if roots.source.identity() != JobFileIdentity::from(source.observed_identity)
-			|| roots.destination.identity() != JobFileIdentity::from(target.observed_identity)
-			|| roots.source_id.as_bytes() != source.child_alias.as_bytes()
-			|| roots.destination_id.as_bytes() != target.child_alias.as_bytes()
-		{
-			return Err(Error::Selection);
-		}
-		let private = plan_with_capabilities::<_, _, PublishError>(
-			roots,
-			enrollment.attempt,
-			subject,
-			subject,
-		)
-		.map_err(|cause| Error::Plan(Box::new(cause)))?;
-		match_private(&private, enrollment, &candidate)?;
-		current.recheck_selection()?;
-		let before_approval = check_time_after(enrollment, now, checked_at)?;
-		let approved_child = PlanBody::from_canonical_cbor(review.child_digest, input.review[2])
-			.map_err(|_| Error::Artifact)?;
-		let budget = approved_child
-			.fields()
-			.resource_limits
-			.buffer_budget_bytes();
-		let result = wire::approve(
-			selection,
-			input.host_digest,
-			verified.predecessor_pair_digest(),
-			&candidate,
-			budget,
-			operation,
-		)?;
-		current.recheck_selection()?;
-		let accepted_at = check_time_after(enrollment, now, before_approval)?;
-		Ok(VerifiedApproval {
-			artifacts: result,
-			accepted_at,
-		})
-	}
-}
-
-fn match_private(
-	private: &LocalCopyPlan<'_>,
-	enrollment: &ApprovalEnrollment<'_>,
-	candidate: &super::ManualRecreateCandidate,
-) -> Result<(), ApprovalError> {
-	let observed = private.source();
-	if private.digest() != enrollment.private_plan
-		|| observed.file_identity.device() != candidate.source_identity.device()
-		|| observed.file_identity.inode() != candidate.source_identity.inode()
-		|| observed.length != candidate.source.byte_len
-	{
-		return Err(ApprovalError::Selection);
-	}
-	Ok(())
 }
 
 fn check_time(

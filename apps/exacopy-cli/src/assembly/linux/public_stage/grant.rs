@@ -111,13 +111,26 @@ impl<'policy> LocalApplyIssuer<'policy> {
 		Ok(LocalApplyGrant { rooted })
 	}
 
-	fn issue_rooted<'root, S: CopySourceRoot, D: CopyDestinationView>(
+	pub(super) fn issue_rooted<'root, S: CopySourceRoot, D: CopyDestinationView>(
 		self,
 		confirmed: ApprovedPublicPlanDigest,
 		roots: PlanningRoots<'root, S, D>,
 		request: &PublicApplyStageRequest<'_, '_, '_>,
 	) -> Result<RootedApplyGrant<'policy, 'root, S, D>, LocalApplyGrantError> {
-		let initial = ClockSample::now()?;
+		self.issue_rooted_observed(confirmed, roots, request, |_| Ok(()))
+	}
+
+	pub(super) fn issue_rooted_observed<'root, S: CopySourceRoot, D: CopyDestinationView>(
+		self,
+		confirmed: ApprovedPublicPlanDigest,
+		roots: PlanningRoots<'root, S, D>,
+		request: &PublicApplyStageRequest<'_, '_, '_>,
+		observe: impl FnOnce(GrantReading) -> Result<(), LocalApplyGrantError>,
+	) -> Result<RootedApplyGrant<'policy, 'root, S, D>, LocalApplyGrantError> {
+		let initial = ClockSample::now();
+		let observed = observe(initial.map(|sample| (sample.monotonic, sample.utc)));
+		let initial = initial?;
+		observed?;
 		let scope = AttemptScope::capture(&self.host, confirmed, roots, request)?;
 		let expiry = scope
 			.binding
@@ -133,6 +146,8 @@ impl<'policy> LocalApplyIssuer<'policy> {
 		})
 	}
 }
+
+pub(super) type GrantReading = Result<(std::time::Instant, OwnerTimestamp), LocalApplyGrantError>;
 
 fn canonical_key(key: &VerifyingKey) -> bool {
 	!key.is_weak() && key.to_edwards().compress().as_bytes() == key.as_bytes()
@@ -180,10 +195,20 @@ impl<S, D> RootedApplyGrant<'_, '_, S, D> {
 		roots: PlanningRoots<'_, S, D>,
 		request: &PublicApplyStageRequest<'_, '_, '_>,
 	) -> Result<(), LocalApplyGrantError> {
+		self.claim_observed(roots, request, |_| Ok(()))
+	}
+
+	pub(super) fn claim_observed(
+		&self,
+		roots: PlanningRoots<'_, S, D>,
+		request: &PublicApplyStageRequest<'_, '_, '_>,
+		observe: impl FnOnce(GrantReading) -> Result<(), LocalApplyGrantError>,
+	) -> Result<(), LocalApplyGrantError> {
 		// Compute the bounded canonical comparisons outside the revocation lock.
 		let matches = self.scope.matches(self.roots, roots, request);
-		let mut state = self.lock()?;
-		state.claim(matches, ClockSample::now()).map(|_| ())
+		self.update_clocked(observe, |state, sample| {
+			state.claim(matches, sample).map(|_| ())
+		})
 	}
 
 	pub(super) fn qualify(
@@ -192,38 +217,64 @@ impl<S, D> RootedApplyGrant<'_, '_, S, D> {
 		starts_at: OwnerTimestamp,
 		expires_at: OwnerTimestamp,
 	) -> Result<OwnerTimestamp, LocalApplyGrantError> {
-		let mut state = self.lock()?;
-		state.qualify(
-			record == self.enrollment.record_digest,
-			ClockSample::now(),
-			QualificationWindow {
-				starts_at,
-				expires_at,
-			},
-		)
+		self.qualify_observed(record, starts_at, expires_at, |_| Ok(()))
+	}
+
+	pub(super) fn qualify_observed(
+		&self,
+		record: ApplyQualificationDigest,
+		starts_at: OwnerTimestamp,
+		expires_at: OwnerTimestamp,
+		observe: impl FnOnce(GrantReading) -> Result<(), LocalApplyGrantError>,
+	) -> Result<OwnerTimestamp, LocalApplyGrantError> {
+		self.update_clocked(observe, |state, sample| {
+			state.qualify(
+				record == self.enrollment.record_digest,
+				sample,
+				QualificationWindow {
+					starts_at,
+					expires_at,
+				},
+			)
+		})
 	}
 
 	pub(super) fn recheck_clock(&self) -> Result<OwnerTimestamp, LocalApplyGrantError> {
-		let mut state = self.lock()?;
-		state.observe(ClockSample::now())
+		self.recheck_clock_observed(|_| Ok(()))
+	}
+
+	pub(super) fn recheck_clock_observed(
+		&self,
+		observe: impl FnOnce(GrantReading) -> Result<(), LocalApplyGrantError>,
+	) -> Result<OwnerTimestamp, LocalApplyGrantError> {
+		self.update_clocked(observe, GrantState::observe)
 	}
 
 	pub(super) fn enter(&self, step: ApplyStep) -> io::Result<LocalApplyEffectGuard<'_>> {
 		let mut state = self.lock().map_err(admission_error)?;
+		let extent = self.scope.binding.stream_length.get();
+		let buffer = self.scope.max_buffer;
+		let sample = ClockSample::now();
 		state
-			.enter(
-				step,
-				self.scope.binding.stream_length.get(),
-				self.scope.max_buffer,
-				ClockSample::now(),
-			)
+			.enter(step, extent, buffer, sample)
 			.map_err(admission_error)?;
-		Ok(LocalApplyEffectGuard { _state: state })
+		Ok(LocalApplyEffectGuard {
+			_state: state,
+			#[cfg(feature = "experimental-linux-managed-create-new")]
+			accepted: sample.map_err(admission_error)?,
+		})
 	}
 
 	pub(super) fn bind_owner(&self, owner: OwnerDigest) -> Result<(), LocalApplyGrantError> {
-		let mut state = self.lock()?;
-		state.bind_owner(owner, ClockSample::now())
+		self.bind_owner_observed(owner, |_| Ok(()))
+	}
+
+	pub(super) fn bind_owner_observed(
+		&self,
+		owner: OwnerDigest,
+		observe: impl FnOnce(GrantReading) -> Result<(), LocalApplyGrantError>,
+	) -> Result<(), LocalApplyGrantError> {
+		self.update_clocked(observe, |state, sample| state.bind_owner(owner, sample))
 	}
 
 	pub(super) fn bind_stage(
@@ -231,13 +282,23 @@ impl<S, D> RootedApplyGrant<'_, '_, S, D> {
 		binding: CopyBinding,
 		stage: LinuxFileIdentity,
 	) -> Result<(), LocalApplyGrantError> {
+		self.bind_stage_observed(binding, stage, |_| Ok(()))
+	}
+
+	pub(super) fn bind_stage_observed(
+		&self,
+		binding: CopyBinding,
+		stage: LinuxFileIdentity,
+		observe: impl FnOnce(GrantReading) -> Result<(), LocalApplyGrantError>,
+	) -> Result<(), LocalApplyGrantError> {
 		let matches = binding == self.scope.copy
 			&& stage.inode() != 0
 			&& stage.device() == self.target.identity.device()
 			&& stage != self.scope.source_file
 			&& stage != self.target.identity;
-		let mut state = self.lock()?;
-		state.bind_stage(matches, stage, ClockSample::now())
+		self.update_clocked(observe, |state, sample| {
+			state.bind_stage(matches, stage, sample)
+		})
 	}
 
 	pub(super) fn bind_intent(
@@ -246,8 +307,19 @@ impl<S, D> RootedApplyGrant<'_, '_, S, D> {
 		binding: CopyBinding,
 		head: ChainHead,
 	) -> Result<(), LocalApplyGrantError> {
-		let mut state = self.lock()?;
-		state.bind_intent(binding == self.scope.copy, owner, head, ClockSample::now())
+		self.bind_intent_observed(owner, binding, head, |_| Ok(()))
+	}
+
+	pub(super) fn bind_intent_observed(
+		&self,
+		owner: OwnerDigest,
+		binding: CopyBinding,
+		head: ChainHead,
+		observe: impl FnOnce(GrantReading) -> Result<(), LocalApplyGrantError>,
+	) -> Result<(), LocalApplyGrantError> {
+		self.update_clocked(observe, |state, sample| {
+			state.bind_intent(binding == self.scope.copy, owner, head, sample)
+		})
 	}
 
 	pub(super) fn enter_rename(
@@ -271,19 +343,54 @@ impl<S, D> RootedApplyGrant<'_, '_, S, D> {
 			destination: facts.destination,
 		};
 		let mut state = self.lock().map_err(admission_error)?;
+		let sample = ClockSample::now();
 		state
-			.enter_rename(matches, owner, head, expected, ClockSample::now())
+			.enter_rename(matches, owner, head, expected, sample)
 			.map_err(admission_error)?;
-		Ok(LocalApplyEffectGuard { _state: state })
+		Ok(LocalApplyEffectGuard {
+			_state: state,
+			#[cfg(feature = "experimental-linux-managed-create-new")]
+			accepted: sample.map_err(admission_error)?,
+		})
 	}
 
 	pub(super) fn bind_settled(&self, facts: PublishedFacts) -> Result<(), LocalApplyGrantError> {
 		self.lock()?.bind_settled(facts)
 	}
 
+	fn update_clocked<T>(
+		&self,
+		observe: impl FnOnce(GrantReading) -> Result<(), LocalApplyGrantError>,
+		update: impl FnOnce(
+			&mut GrantState,
+			Result<ClockSample, LocalApplyGrantError>,
+		) -> Result<T, LocalApplyGrantError>,
+	) -> Result<T, LocalApplyGrantError> {
+		let mut state = self.lock()?;
+		let sample = ClockSample::now();
+		let result = update(&mut state, sample);
+		finish_clock_sample(&mut state, sample, result, observe)
+	}
+
 	fn lock(&self) -> Result<MutexGuard<'_, GrantState>, LocalApplyGrantError> {
 		lock_state(&self.state)
 	}
+}
+
+fn finish_clock_sample<T>(
+	state: &mut GrantState,
+	sample: Result<ClockSample, LocalApplyGrantError>,
+	result: Result<T, LocalApplyGrantError>,
+	observe: impl FnOnce(GrantReading) -> Result<(), LocalApplyGrantError>,
+) -> Result<T, LocalApplyGrantError> {
+	// First hand the unmodified clock result to the original phase logic.
+	// The managed observer only updates the parent's invocation-local cells.
+	if let Err(cause) = observe(sample.map(|sample| (sample.monotonic, sample.utc))) {
+		state.retire(cause);
+		result?;
+		return Err(cause);
+	}
+	result
 }
 
 fn lock_state(
@@ -292,8 +399,24 @@ fn lock_state(
 	state.lock().map_err(|_| LocalApplyGrantError::Poisoned)
 }
 
-pub(super) struct LocalApplyEffectGuard<'gate> {
+pub(in crate::assembly::linux) struct LocalApplyEffectGuard<'gate> {
 	_state: MutexGuard<'gate, GrantState>,
+	#[cfg(feature = "experimental-linux-managed-create-new")]
+	accepted: ClockSample,
+}
+
+#[cfg(feature = "experimental-linux-managed-create-new")]
+impl LocalApplyEffectGuard<'_> {
+	pub(super) const fn accepted_sample(&self) -> (std::time::Instant, OwnerTimestamp) {
+		(self.accepted.monotonic, self.accepted.utc)
+	}
+}
+
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::assembly::linux) fn read_effect_clock()
+-> Result<(std::time::Instant, OwnerTimestamp), LocalApplyGrantError> {
+	let sample = ClockSample::now()?;
+	Ok((sample.monotonic, sample.utc))
 }
 
 fn admission_error(cause: LocalApplyGrantError) -> io::Error {

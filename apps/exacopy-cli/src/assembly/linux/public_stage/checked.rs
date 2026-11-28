@@ -5,7 +5,7 @@ use std::io;
 use exacopy_endpoint::linux_apply::{
 	ApplyStep, LocalApplyAdmission, NativeRenameFacts, PublishedFacts,
 };
-use exacopy_journal::{LinuxFileIdentity, OwnerDigest};
+use exacopy_journal::{LinuxFileIdentity, OwnerDigest, OwnerTimestamp};
 use exacopy_model::CopyBinding;
 use exacopy_platform::linux::{
 	CheckedStageError, DestinationRoot, JobDirectoryCreationError, PublishError, ReadError,
@@ -158,23 +158,29 @@ impl<S, D> LocalApplyAdmission for Authority<'_, '_, '_, S, D> {
 	}
 }
 
-impl<S, D> CheckedApplyAuthority for Authority<'_, '_, '_, S, D> {
-	type Error = LiveQualificationError;
-
-	fn observe(&self) -> Result<PublicApplyIntentObservation, Self::Error> {
+impl<S, D> Authority<'_, '_, '_, S, D> {
+	fn observe_with(
+		&self,
+		read_time: impl FnOnce() -> Result<OwnerTimestamp, LocalApplyGrantError>,
+	) -> Result<PublicApplyIntentObservation, LiveQualificationError> {
 		let environment = self
 			.running
 			.observe_environment()
 			.map_err(LiveQualificationError::Qualification)?;
-		let now = self
-			.grant
-			.recheck_clock()
-			.map_err(LiveQualificationError::Grant)?;
+		let now = read_time().map_err(LiveQualificationError::Grant)?;
 		Ok(PublicApplyIntentObservation {
 			now,
 			profile: self.running.selection.qualification.profile,
 			environment,
 		})
+	}
+}
+
+impl<S, D> CheckedApplyAuthority for Authority<'_, '_, '_, S, D> {
+	type Error = LiveQualificationError;
+
+	fn observe(&self) -> Result<PublicApplyIntentObservation, Self::Error> {
+		self.observe_with(|| self.grant.recheck_clock())
 	}
 
 	fn bind_owner(&self, owner: OwnerDigest) -> Result<(), Self::Error> {
@@ -214,3 +220,6 @@ impl<S, D> CheckedApplyAuthority for Authority<'_, '_, '_, S, D> {
 			.map_err(LiveQualificationError::Grant)
 	}
 }
+
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::assembly::linux) mod managed;

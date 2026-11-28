@@ -45,3 +45,27 @@ model_bounds = [
     "The same dispatcher also requires kani_checks::local_apply::grant_window_matches_full_width_interval with unwind bound 1 over full x86-64 u64 offset, usize count and u64 maximum inputs.",
 ]
 oracle = "Compare the actual private phase result and retained payload with an independent effect-oriented relation and compare the actual bounded interval with widened arithmetic. Require both exact harnesses, three assertions, nineteen reachable covers, enabled unwinding assertions and the exact owner-selected feature profile."
+
+[[obligation]]
+id = "P-090"
+requirement_ids = ["R-272", "R-277"]
+source = "src/assembly/linux/managed_sync/activation/current.rs"
+symbols = ["encode_current_selector", "match_current_selector"]
+assumptions = [
+    "The Linux fixture selects the policy, origin, roles and expected selector digest independently. The literal oracle does not obtain these values from the production encoding.",
+    "The test selects one exact byte specimen and rejects a different digest. Its matched output authenticates no live object, timestamps, currentness or one-use authority. Supplementary ordinary controls cover extent limits, substitutions and dependencies.",
+]
+gates = ["rust"]
+rust = { file = "src/assembly/linux/managed_sync/activation/current/tests.rs", test = "assembly::linux::managed_sync::activation::current::tests::selected_body_and_digest_match_the_independent_literal", features = ["experimental-linux-managed-create-new"], oracle = "Require the canonical EXMAC001 encoding to equal the independently frozen body and the exact matcher to return its separately frozen commitment. Refuse the same bytes against a different expected digest." }
+
+[[obligation]]
+id = "P-091"
+requirement_ids = ["R-272", "R-277"]
+source = "src/assembly/linux/managed_sync/activation/parent_qualification.rs"
+symbols = ["verify_parent_qualification"]
+assumptions = [
+    "The Linux fixture supplies independently pinned Current, envelope, exact build, reviewed-manifest and native-shaped facts using a synthetic signer. BLAKE3 and Ed25519 strict verification meet their stated contracts.",
+    "This exact selector establishes agreement with one purpose-signed specimen. Native profile, original descriptor custody, actual build, operational evidence review, ordinary child qualification, live authorization and crash evidence are separate.",
+]
+gates = ["rust"]
+rust = { file = "src/assembly/linux/managed_sync/activation/parent_qualification/tests.rs", test = "assembly::linux::managed_sync::activation::parent_qualification::tests::exact_current_and_independent_parent_envelope_match", features = ["experimental-linux-managed-create-new"], oracle = "Require a 520-byte envelope, exact canonical 456-byte signed body, successful strict verification under the independently selected Current attestor and parent signing purpose, exact independently frozen full-record digest and exact contained UTC window." }

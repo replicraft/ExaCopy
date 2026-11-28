@@ -182,16 +182,22 @@ pub(super) fn read_selection<S: CopySourceRoot, D: CopyDestinationView>(
 	enrollment: &LocalApplyQualificationEnrollment<'_>,
 	request: &PublicApplyStageRequest<'_, '_, '_>,
 ) -> Result<Qualification, QualifiedPublicApplyProposalError> {
+	let qualification = read_record(enrollment, || request.profile.signer.verifying_key())?;
+	check_scope(&qualification, roots, request)?;
+	Ok(qualification)
+}
+
+pub(super) fn read_record(
+	enrollment: &LocalApplyQualificationEnrollment<'_>,
+	owner: impl FnOnce() -> VerifyingKey,
+) -> Result<Qualification, QualifiedPublicApplyProposalError> {
 	use QualifiedPublicApplyProposalError as Failure;
 
 	let mut bytes = [0; RECORD_BYTES];
 	let mut readback = [0; RECORD_BYTES];
 	let length = read_protected_snapshot_into(enrollment.record_path, &mut bytes, &mut readback)
 		.map_err(Failure::Snapshot)?;
-	let owner = request.profile.signer.verifying_key();
-	let qualification = verify(&bytes[..length], enrollment, &owner)?;
-	check_scope(&qualification, roots, request)?;
-	Ok(qualification)
+	verify(&bytes[..length], enrollment, &owner())
 }
 
 pub(super) struct RunningQualification<'root> {
@@ -211,7 +217,7 @@ impl<'root> RunningQualification<'root> {
 		})
 	}
 
-	fn open_with(
+	pub(super) fn open_with(
 		qualification: Qualification,
 		admit_native: impl FnOnce(
 			ProcessCrashEnvironment,
@@ -262,7 +268,7 @@ impl<'root> RunningQualification<'root> {
 	}
 }
 
-fn check_scope<S: CopySourceRoot, D: CopyDestinationView>(
+pub(super) fn check_scope<S: CopySourceRoot, D: CopyDestinationView>(
 	qualification: &Qualification,
 	roots: PlanningRoots<'_, S, D>,
 	request: &PublicApplyStageRequest<'_, '_, '_>,

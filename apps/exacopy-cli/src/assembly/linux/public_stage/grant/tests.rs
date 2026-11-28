@@ -12,7 +12,7 @@ use exacopy_journal::{LinuxFileIdentity, OwnerDigest, OwnerTimestamp};
 use super::LocalApplyGrantError as Failure;
 use super::clock::{ClockSample, GrantClock, QualificationWindow};
 use super::effects::{ExpectedSettlement, GrantState};
-use super::lock_state;
+use super::{finish_clock_sample, lock_state};
 
 fn utc(seconds: i64, nanoseconds: u32) -> OwnerTimestamp {
 	OwnerTimestamp::new(seconds, nanoseconds).expect("valid test timestamp")
@@ -356,4 +356,42 @@ fn current_grant_admits_exact_closeout_and_refuses_reuse() {
 			"{step:?}"
 		);
 	}
+}
+
+#[test]
+fn a_parent_clock_refusal_retires_the_child_after_the_actual_child_update() {
+	let anchor = Instant::now();
+	let mut state = issued(anchor);
+	let reading = sample(anchor, 1, utc(101, 0));
+	let result = state.claim(true, Ok(reading));
+	assert_eq!(result, Ok(reading.utc));
+	assert_eq!(
+		finish_clock_sample(&mut state, Ok(reading), result, |seen| {
+			assert_eq!(seen, Ok((reading.monotonic, reading.utc)));
+			Err(Failure::Clock)
+		}),
+		Err(Failure::Clock)
+	);
+	assert_eq!(
+		state.observe(Ok(sample(anchor, 2, utc(102, 0)))),
+		Err(Failure::Clock)
+	);
+}
+
+#[test]
+fn the_actual_failed_sample_retires_the_child_before_projecting_to_parent() {
+	let anchor = Instant::now();
+	let mut state = issued(anchor);
+	let result = state.claim(true, Err(Failure::Clock));
+	assert_eq!(
+		finish_clock_sample(&mut state, Err(Failure::Clock), result, |seen| {
+			assert_eq!(seen, Err(Failure::Clock));
+			Err(Failure::Expired)
+		}),
+		Err(Failure::Clock)
+	);
+	assert_eq!(
+		state.observe(Ok(sample(anchor, 2, utc(102, 0)))),
+		Err(Failure::Clock)
+	);
 }

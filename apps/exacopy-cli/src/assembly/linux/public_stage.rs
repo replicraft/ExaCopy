@@ -12,6 +12,8 @@ use super::RecoveryInspectError;
 use super::{CopyRoots, LocalCopyError};
 
 mod checked;
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(in crate::assembly::linux) use checked::managed;
 mod grant;
 #[cfg(kani)]
 pub(crate) use grant::phase_proof;

@@ -188,7 +188,7 @@ pub fn with_scoped_prepared_recreate<R>(
 	Ok(result)
 }
 
-fn origin_selection(
+pub(super) fn origin_selection(
 	selection: &ApprovalSelection<'_>,
 	[slot, segment]: [[u8; 32]; 2],
 ) -> Result<ManagedActionPrepared, ApprovalError> {

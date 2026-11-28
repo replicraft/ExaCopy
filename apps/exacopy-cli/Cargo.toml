@@ -7,6 +7,11 @@ license.workspace = true
 publish = false
 
 [features]
+experimental-linux-managed-create-new = [
+	"experimental-linux-managed-sync",
+	"experimental-linux-public-apply",
+	"exacopy-platform?/experimental-linux-managed-create-new",
+]
 experimental-linux-public-apply = []
 experimental-linux-managed-sync = ["exacopy-platform?/experimental-linux-managed-sync"]
 experimental-ssh-capture = [

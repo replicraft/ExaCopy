@@ -220,6 +220,18 @@ pub(super) fn approve(
 	)
 }
 
+#[cfg(feature = "experimental-linux-managed-create-new")]
+pub(super) fn checked_claim_digests(
+	checked: &ApprovalArtifacts,
+) -> Option<([u8; 32], [u8; 32], [u8; 32])> {
+	let (_, activation) = checked.activation.as_ref()?;
+	Some((
+		*activation,
+		blake3::derive_key(GRANT_DOMAIN, &checked.grant),
+		blake3::derive_key(PARENT_DOMAIN, &checked.parent),
+	))
+}
+
 struct ApprovalFields<'key> {
 	host: [u8; 32],
 	review: [u8; 32],
