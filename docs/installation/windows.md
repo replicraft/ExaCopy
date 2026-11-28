@@ -148,9 +148,19 @@ disposable directories. On Windows it also observes the native held
 LocalAppData ancestor chain before it creates a fixture. That observation
 is read-only and may run on an admin-enabled runner. On Windows,
 `-Artifact PATH` adds validation of a built native CLI binary without
-executing it. Passing those checks does not qualify installation and
-uninstallation on native Windows. The native ACL, rename, stream,
-active-process, and interruption cases still need a dedicated test run.
+executing it. It also selects a latest-controller component fixture with
+synthetic HTTP responses and a disposable owner-private NTFS root under
+the held known-folder parent. Five cases cover signed dry-run and first
+installation, a wrong publisher pin before client creation, a checksum
+mismatch, and a foreign signature under a matching checksum. Refusals
+must preserve the installed bytes, and successful withdrawal and owned
+cleanup precede the captured completion marker. These new cases are
+source-defined; their integrated execution is pending.
+
+Passing component checks does not qualify the public non-elevated install
+profile, live GitHub delivery, official signed artifacts or launcher
+execution. The complete native ACL, rename, stream, active-process and
+interruption matrix still needs its dedicated test run.
 
 ### Opt-in native NTFS lifecycle fixture
 

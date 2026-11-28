@@ -70,6 +70,9 @@ jobs:
         run: |
           bash .github/ci/capture.sh installer-windows pwsh -NoLogo -NoProfile -NonInteractive \
             -File tools/install/windows/test.ps1 -Artifact "$CARGO_TARGET_DIR/release/exacopy.exe"
+          count=$(tr -d '\r' < "$RUNNER_TEMP/exacopy-evidence/installer-windows.log" |
+            grep -Fxc 'windows_latest_controller=passed controls=5 cleanup=verified')
+          test "$count" = 1
       - name: Run latest-release and tar-padding fixtures
         id: posix_latest
         if: runner.os != 'Windows'

@@ -4,7 +4,7 @@
 . (Join-Path $PSScriptRoot 'online.ps1')
 
 function New-OnlineFixtureArchive {
-    param([string[]] $Names, [string] $Special = '', [int] $Attributes = 0)
+    param([string[]] $Names, [string] $Special = '', [int] $Attributes = 0, [hashtable] $Members)
 
     $buffer = [IO.MemoryStream]::new()
     try {
@@ -13,7 +13,8 @@ function New-OnlineFixtureArchive {
             foreach ($name in $Names) {
                 $entry = $zip.CreateEntry($name, [IO.Compression.CompressionLevel]::NoCompression)
                 $entry.ExternalAttributes = if ($name -ceq $Special) { $Attributes } else { 0 }
-                $payload = [Text.Encoding]::ASCII.GetBytes("fixture $name")
+                if ($null -eq $Members) { $payload = [Text.Encoding]::ASCII.GetBytes("fixture $name") }
+                else { $payload = [byte[]] $Members[$name] }
                 $file = $entry.Open()
                 try { $file.Write($payload, 0, $payload.Length) }
                 finally { $file.Dispose() }
@@ -53,6 +54,13 @@ public sealed class ExaCopyFixtureHttpHandler : HttpMessageHandler
 {
     public readonly Queue<HttpResponseMessage> Responses = new();
     public readonly List<string> Requests = new();
+    public int DisposeCalls { get; private set; }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) DisposeCalls++;
+        base.Dispose(disposing);
+    }
 
     protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
     {

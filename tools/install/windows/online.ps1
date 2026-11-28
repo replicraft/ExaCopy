@@ -17,6 +17,25 @@ function Remove-ExaCopyDownloadStage {
 function Install-ExaCopyLatestVersion {
     param($Context, [switch] $DryRun)
 
+    return Invoke-ExaCopyLatestVersion $Context -CreateClient {
+        $handler = [Net.Http.HttpClientHandler]::new()
+        $handler.AllowAutoRedirect = $false
+        $handler.UseCookies = $false
+        $handler.MaxResponseHeadersLength = 16
+        $handler.SslProtocols = [Security.Authentication.SslProtocols]::Tls12 -bor
+            [Security.Authentication.SslProtocols]::Tls13
+        $client = [Net.Http.HttpClient]::new($handler)
+        $client.Timeout = [TimeSpan]::FromSeconds(30)
+        $client.DefaultRequestHeaders.UserAgent.ParseAdd('ExaCopy-installer/1')
+        return $client
+    } -DryRun:$DryRun
+}
+
+# The installer supplies the fixed transport factory. The controller owns
+# the client from successful trust checks through acquisition and teardown.
+function Invoke-ExaCopyLatestVersion {
+    param($Context, [scriptblock] $CreateClient, [switch] $DryRun)
+
     $certificate = Read-ExaCopyBoundedBytes $Context.CertificatePath $ExaCopyCertLimit
     if ((Get-ExaCopySha256 $certificate) -cne $Context.PublisherSha256) {
         throw 'Publisher certificate does not match the independently supplied pin.'
@@ -24,15 +43,7 @@ function Install-ExaCopyLatestVersion {
     Assert-ExaCopyWindowsFloor ([Version]'10.0.20348')
     Assert-ExaCopyContextAncestors $Context $Context.Local
 
-    $handler = [Net.Http.HttpClientHandler]::new()
-    $handler.AllowAutoRedirect = $false
-    $handler.UseCookies = $false
-    $handler.MaxResponseHeadersLength = 16
-    $handler.SslProtocols = [Security.Authentication.SslProtocols]::Tls12 -bor
-        [Security.Authentication.SslProtocols]::Tls13
-    $client = [Net.Http.HttpClient]::new($handler)
-    $client.Timeout = [TimeSpan]::FromSeconds(30)
-    $client.DefaultRequestHeaders.UserAgent.ParseAdd('ExaCopy-installer/1')
+    [Net.Http.HttpClient] $client = & $CreateClient
     $stage = $null
     $created = [Collections.Generic.List[string]]::new()
     try {

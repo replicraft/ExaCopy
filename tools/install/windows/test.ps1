@@ -9,6 +9,7 @@ $production = @('install.ps1', 'uninstall.ps1', 'tools/install/windows/paths.ps1
     'tools/install/windows/release.ps1', 'tools/install/windows/lifecycle.ps1',
     'tools/install/windows/download.ps1', 'tools/install/windows/archive.ps1',
     'tools/install/windows/online.ps1', 'tools/install/windows/online-fixtures.ps1',
+    'tools/install/windows/latest-controller-fixture.ps1',
     'tools/install/windows/fixture-tools.ps1', 'tools/install/windows/Lifecycle.Tests.ps1',
     'tools/install/windows/system-volume-fixture.ps1', 'tools/install/windows/publication-fixtures.ps1',
     'tools/install/windows/withdrawal-fixtures.ps1')
@@ -166,4 +167,8 @@ if (!$IsWindows) {
 }
 
 . (Join-Path $PSScriptRoot 'online-fixtures.ps1')
+if ($IsWindows -and $Artifact) {
+    . (Join-Path $PSScriptRoot 'latest-controller-fixture.ps1')
+    Test-ExaCopyLatestController $Artifact
+}
 Write-Output 'PowerShell syntax, signed release, PE header, path, and online archive fixtures passed.'
