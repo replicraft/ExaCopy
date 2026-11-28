@@ -23,7 +23,14 @@ and P-082 phases. Qualification still checks the actual running image
 before invoking native admission and accepts only the existing opaque
 native eligibility. Added source controls exercise same-inode replacement
 wrappers, substituted aliases and bindings, an empty time window, and
-image refusal before native admission. Their integrated execution is pending.
+image refusal before native admission. At `2a2f033`, Linux passed all 11
+public-stage opt-in cases, including the image refusal, and the whole-ext4
+component passed all five substitutions with scope refusal followed by
+spent-grant refusal. All three platforms passed locked compilation, their
+feature matrix and strict Clippy. These are component results; positive
+independently enrolled SDK execution remains open.
+[Exact native checks](https://github.com/replicraft/ExaCopy/actions/runs/46190389644) ·
+[Exact ext4 component](https://github.com/replicraft/ExaCopy/actions/runs/46190389656)
 
 One mutex serializes revocation, the shared UTC high-water mark, finite
 monotonic deadline and phase transitions. The original Plan and signed

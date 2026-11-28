@@ -6,11 +6,22 @@ uninstallation. Independent work can proceed in parallel where the safety
 dependencies allow it. GUI remains last, after these CLI operations.
 Backup, repositories, and deduplication are deferred.
 
-The latest fully inspected native cohort at `20d4d6d` passed 1,458 Linux, 973
+The latest fully inspected native cohort at `2a2f033` passed 1,459 Linux, 973
 macOS, and 835 Windows default tests, all three strict Clippy jobs, and the
 declared feature matrices. These results do not qualify public retained-range
 reuse, restart recovery, or power-loss durability.
-[Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46181856812)
+[Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46190389644)
+
+The ordinary Linux apply SDK now uses the private capability-bound grant
+implementation while retaining its concrete public API. At `2a2f033`, all
+11 selected public-stage feature tests passed, including refusal of a wrong
+running image before native root admission. The whole-ext4 component also
+passed all five root, alias and entry substitutions: each first refused the
+scope, then refused reuse of that same grant. Its original 26 source hashes,
+13 process drains and fixture cleanup were verified. This component still
+uses synthetic authority; it does not qualify a live managed-sync issuer or
+its parent ledger, current selector and one-use marker.
+[Exact held-ext4 component](https://github.com/replicraft/ExaCopy/actions/runs/46190389656)
 
 The inspected pre-P-085 cohort at `7e97fd2` passed 64 formal evidence records
 and 97 Miri checks. Independent Lean, TLC and Rust obligation checks passed.
