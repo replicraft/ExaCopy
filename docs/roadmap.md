@@ -6,11 +6,11 @@ uninstallation. Independent work can proceed in parallel where the safety
 dependencies allow it. GUI remains last, after these CLI operations.
 Backup, repositories, and deduplication are deferred.
 
-The latest inspected native cohort at `c5e0e06` passed 1,437 Linux, 952
-macOS, and 814 Windows default tests, all three strict Clippy jobs, and the
+The latest fully inspected native cohort at `7a0df44` passed 1,439 Linux, 954
+macOS, and 816 Windows default tests, all three strict Clippy jobs, and the
 declared feature matrices. These results do not qualify public retained-range
 reuse, restart recovery, or power-loss durability.
-[Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46163107297)
+[Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46174744325)
 
 The inspected pre-P-085 cohort at `7e97fd2` passed 64 formal evidence records
 and 97 Miri checks. Independent Lean, TLC and Rust obligation checks passed.
@@ -26,6 +26,15 @@ Kani failures, with 97 Miri checks passing. This is a bounded ordering proof
 under the declared issuer and observation assumptions, not native execution.
 [Failed model cohort](https://github.com/replicraft/ExaCopy/actions/runs/46155164324)
 [Corrected model cohort](https://github.com/replicraft/ExaCopy/actions/runs/46157652331)
+
+The exact `7a0df44` formal archive contains 66 passing evidence records,
+only the same two Kani failures, and 97 passing Miri checks. Its 51 Rust
+obligation transcripts all match the selected package and literal test,
+with consistent nextest start, pass and summary records. The transcript
+recorder now refuses arbitrary successful output, zero-test execution,
+wrong attendance and contradictory records. This validates the recorded
+transcript checks; it is not an independent execution attestation.
+[Exact evidence cohort](https://github.com/replicraft/ExaCopy/actions/runs/46174744325)
 
 Platform coverage at `55932ea` is 8,679/10,051 lines (86.3496%), passing the
 unchanged 85% requirement. Every platform per-file denominator is unchanged.
