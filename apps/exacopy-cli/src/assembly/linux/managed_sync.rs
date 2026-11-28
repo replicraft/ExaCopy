@@ -24,9 +24,7 @@ pub use crate::sync_preview::managed_policy::{
 	ManagedCooperation, ManagedHistoryMember, ManagedPolicy, ManagedPolicyEndpoint,
 	ManagedPolicyError, ManagedPolicyHistory, ManagedPolicyLocation,
 };
-use crate::sync_preview::managed_policy::{
-	ManagedPolicyIdentity, ManagedPolicyPin, decode, encode,
-};
+use crate::sync_preview::managed_policy::{ManagedPolicyIdentity, ManagedPolicyPin, encode};
 
 mod acknowledgement;
 #[cfg(feature = "experimental-linux-public-apply")]
