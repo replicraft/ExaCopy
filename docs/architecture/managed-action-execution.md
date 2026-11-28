@@ -144,9 +144,13 @@ confirmation, absent ordinary enrollment before profile open, and exact
 nanosecond intersection of the qualification windows. Separate guard
 controls cover expiry while waiting for the child lock, rollback between
 child and parent samples, rollback hidden by apparent recovery, and sticky
-retirement while preserving the original child failure. These controls are
-source-defined. Retain ordinary and formal outcomes at their own revisions,
-including failures.
+retirement while preserving the original child failure. At `dabb9cd`, the
+isolated Linux lane passed all 40 selected cases: 20 CLI, 10 journal and
+10 platform, with zero skips or failures. Its 103 source fingerprints matched
+Git and the post-run capture. The feature matrix, all-features strict Clippy
+and isolated-feature strict Clippy passed. These are unit and component
+results; retain the separately captured formal records at their own revisions.
+[Exact component cohort](https://github.com/replicraft/ExaCopy/actions/runs/46198268492/artifacts/15284967900)
 [Journal inventory](../../crates/storage/exacopy-journal/verification/obligations.toml) ·
 [SDK inventory](../../apps/exacopy-cli/verification/obligations.toml)
 
@@ -156,8 +160,9 @@ of its guarded trait, and four native error conversions did not compile.
 The default Linux and macOS suites passed, including all ten portable
 managed-writer controls. The existing held-ext4 component also passed its
 literal closeout and parent-refusal cases under synthetic authority.
-The adapter repairs preserve the original guards and error causes; their
-new-feature compilation and execution remain pending a subsequent run.
+The adapter repairs preserve the original guards and error causes. Their
+new-feature compilation and selected controls passed in the subsequent
+`dabb9cd` cohort above.
 [Initial native evidence](https://github.com/replicraft/ExaCopy/actions/runs/46196873040/artifacts/15283954385) ·
 [Held-ext4 component](https://github.com/replicraft/ExaCopy/actions/runs/46196873150)
 

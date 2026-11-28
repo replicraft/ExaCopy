@@ -6,14 +6,14 @@ uninstallation. Independent work can proceed in parallel where the safety
 dependencies allow it. GUI remains last, after these CLI operations.
 Backup, repositories, and deduplication are deferred.
 
-The latest fully inspected native cohort at `3a85356` passed 1,459 Linux, 973
-macOS, and 835 Windows default tests, all three strict Clippy jobs, and the
+The latest fully inspected native cohort at `dabb9cd` passed 1,472 Linux, 984
+macOS, and 846 Windows default tests, all three strict Clippy jobs, and the
 declared feature matrices. These results do not qualify public retained-range
 reuse, restart recovery, or power-loss durability.
-[Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46193452614)
+[Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46198268492)
 
-Its formal archive contains 68 passing records, the same two P-020 and
-P-083 Kani failures, and 97 passing Miri checks. All 53 selected Rust
+The earlier `3a85356` formal archive contains 68 passing records, the same two
+P-020 and P-083 Kani failures, and 97 passing Miri checks. All 53 selected Rust
 transcripts and all 70 registered gate identities and inputs match the
 previous cohort. These results precede the new managed execution SDK.
 [Exact formal archive](https://github.com/replicraft/ExaCopy/actions/runs/46193452614/artifacts/15283847280)
@@ -143,7 +143,11 @@ The experimental foreground managed SDK source binds independent one-use
 host admission, exact Current and parent qualification, original native
 claim acknowledgement and a held journal writer. It confirms kind 27
 before the ordinary child job and confirms kind 28 from the same held
-child closeout. P-089 through P-091 define exact Rust byte checks.
+child closeout. At `dabb9cd`, its 40 selected Linux unit and component cases
+passed with zero skips or failures, and all 103 source fingerprints matched
+before and after execution. Feature compilation and strict Clippy passed.
+P-089 through P-091 define exact Rust byte checks; their formal capture is
+separate from this native CI attendance.
 Independently administered operational enrollment and retirement,
 a positive composed native run on the eligible ARM64 ext4 profile,
 process-crash and power-loss evidence remain open.
