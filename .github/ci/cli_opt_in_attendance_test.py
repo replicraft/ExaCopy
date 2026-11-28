@@ -339,12 +339,20 @@ class CliOptInAttendanceTests(unittest.TestCase):
             check_attendance(self.report, "remote")
 
     def test_public_stage_requires_the_exact_inventory(self):
+        qualification = (
+            "assembly::linux::public_stage::qualification::tests::"
+            "wrong_running_image_refuses_before_native_root_admission"
+        )
         expected = sorted(PUBLIC_STAGE_CASES)
+        self.assertEqual(len(expected), 11)
+        self.assertIn(qualification, expected)
         self.write_report(expected)
         self.assertEqual(check_attendance(self.report, "public-stage"), expected)
-        self.write_report(expected[:-1])
-        with self.assertRaisesRegex(ValueError, "required testcases missing"):
-            check_attendance(self.report, "public-stage")
+        for missing in (qualification, "public_stage_inspect::tests::accepted_owner_key_is_canonical_and_refusals_do_not_reveal_paths"):
+            with self.subTest(missing=missing):
+                self.write_report([case for case in expected if case != missing])
+                with self.assertRaisesRegex(ValueError, f"required testcases missing: {missing}$"):
+                    check_attendance(self.report, "public-stage")
         self.write_report(expected + [OTHER_CASE])
         with self.assertRaisesRegex(ValueError, "unexpected public-stage testcases"):
             check_attendance(self.report, "public-stage")

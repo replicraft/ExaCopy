@@ -22,6 +22,10 @@ SSH_SESSION_CASES = {
     "assembly::ssh_session::tests::protected_key_worker_rechecks_the_same_offer_before_reading",
 }
 PUBLIC_STAGE_CASES = {
+    (
+        "assembly::linux::public_stage::qualification::tests::"
+        "wrong_running_image_refuses_before_native_root_admission"
+    ),
     "args::parser::tests::new_commands_keep_raw_input_and_baseline_paths",
     "args::parser::tests::verification_defaults_to_human_and_defers_invalid_path_values",
     "args::parser::tests::invalid_manifest_cli_syntax_never_returns_a_command",

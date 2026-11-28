@@ -170,7 +170,7 @@ jobs:
             -E 'test(/^(args::parser::(remote|remote_inspect_witness)::|remote::|remote_(frontdoor|report|inspect_witness)::|witness_archive::|assembly::(remote_ssh::|ssh_session::|linux::remote_(download|journal|stage|continued|witness_authority)::))/)'
           bash .github/ci/capture.sh experimental-verified-prefix-resume-attendance \
             python3 -B .github/ci/cli_opt_in_attendance.py witnessed-resume "$report"
-      - name: Run opt-in Linux CLI public-stage inspection tests
+      - name: Run opt-in Linux CLI public-stage inspection and qualification tests
         if: ${{ !cancelled() && steps.nextest.outcome == 'success' && runner.os == 'Linux' }}
         env:
           CARGO_TARGET_DIR: target/experimental-linux-public-apply
@@ -180,7 +180,7 @@ jobs:
           bash .github/ci/capture.sh experimental-linux-public-apply-cli cargo +1.100.0 nextest run --locked \
             -p exacopy-cli --lib --no-default-features --features experimental-linux-public-apply \
             --profile ci-experimental-linux-public-apply --no-tests fail \
-            -E 'test(/^(args::parser::tests::|public_stage_inspect::tests::)/)'
+            -E 'test(/^(args::parser::tests::|public_stage_inspect::tests::|assembly::linux::public_stage::qualification::tests::wrong_running_image_refuses_before_native_root_admission$)/)'
           bash .github/ci/capture.sh experimental-linux-public-apply-cli-attendance \
             python3 -B .github/ci/cli_opt_in_attendance.py public-stage "$report"
       - name: Run opt-in Linux CLI public-stage command test
