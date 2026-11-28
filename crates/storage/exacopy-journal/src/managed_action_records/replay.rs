@@ -248,7 +248,7 @@ fn required(
 	Ok(frame)
 }
 
-fn check_claim(
+pub(crate) fn check_claim(
 	origin: &ManagedActionPrepared,
 	prepared: ManagedActivationPrepared,
 	selected: &ManagedActionSelection<'_, '_>,

@@ -1,5 +1,6 @@
 use crate::frame::AppendStartError;
 mod error;
+pub(crate) mod managed;
 mod suffix;
 
 #[cfg(test)]
@@ -137,28 +138,43 @@ impl<S: JournalSegment> DurableJournal<S> {
 		expected: &SyncedFrame,
 		reread: impl FnOnce(&mut S, u64) -> Result<ChainHead, DurableJournalError>,
 	) -> Result<(), DurableJournalError> {
+		self.confirm_boundary_using(expected.head(), expected.barrier(), |segment, end| {
+			reread(segment, end).map(|head| (head, ()))
+		})
+	}
+
+	fn confirm_boundary_using<T, E>(
+		&mut self,
+		expected: ChainHead,
+		barrier: JournalFileBarrier,
+		reread: impl FnOnce(&mut S, u64) -> Result<(ChainHead, T), E>,
+	) -> Result<T, E>
+	where
+		E: From<DurableJournalError>,
+	{
 		let mut writer = self.writer.take().ok_or(DurableJournalError::Retired)?;
-		if writer.head() != expected.head() {
+		if writer.head() != expected {
 			self.writer = Some(writer);
-			return Err(DurableJournalError::StaleExpectedHead);
+			return Err(DurableJournalError::StaleExpectedHead.into());
 		}
-		if expected.barrier() != S::BARRIER {
+		if barrier != S::BARRIER {
 			self.writer = Some(writer);
 			return Err(DurableJournalError::UnexpectedBarrier {
-				expected: expected.barrier(),
+				expected: barrier,
 				actual: S::BARRIER,
-			});
+			}
+			.into());
 		}
 
 		let segment = writer.sink_mut();
 		check_segment(segment, self.end)?;
-		let head = reread(segment, self.end)?;
-		if head != expected.head() {
-			return Err(DurableJournalError::UnexpectedHead);
+		let (head, evidence) = reread(segment, self.end)?;
+		if head != expected {
+			return Err(DurableJournalError::UnexpectedHead.into());
 		}
 		restore_boundary(segment, self.end)?;
 		self.writer = Some(writer);
-		Ok(())
+		Ok(evidence)
 	}
 
 	/// Appends a complete frame and returns evidence of a successful file barrier.

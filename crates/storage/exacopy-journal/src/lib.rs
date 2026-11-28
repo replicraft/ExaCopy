@@ -33,6 +33,11 @@ pub use darwin_prepared::{
 	DarwinRootBinding, DarwinSourceMetadata, DarwinSourceTimes, DarwinSourceView, DarwinStageId,
 	DarwinStageObservation,
 };
+pub use durable::managed::{
+	HeldManagedIntent, ManagedActionJournal, ManagedActionJournalSelection,
+	ManagedActionReadbackError, ManagedActionWriteError, ManagedActionWriteInterruption,
+	PlannedAppendWindow,
+};
 pub use durable::{DurableJournal, DurableJournalError, MAX_FIRST_SEGMENT_BYTES, SyncedFrame};
 pub use exacopy_endpoint::JournalFileBarrier;
 pub use intent::{

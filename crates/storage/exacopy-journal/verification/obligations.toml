@@ -377,3 +377,21 @@ assumptions = [
 ]
 gates = ["rust"]
 rust = { file = "tests/managed_action_records.rs", test = "managed_action_history_matches_literal_claim_intent_and_observed_chain", oracle = "Require exact kind-27 and kind-28 encodings against independent literal payloads in the 1149-byte chain. Check independently frozen claim and frame commitments and match the selected survivor, full claim and child record values. Validate its 432-byte origin and measure the 906- and 1149-byte successor boundaries in the full chain. The historical parser confers no authority." }
+
+[[obligation]]
+id = "P-089"
+requirement_ids = ["R-040", "R-272"]
+source = "src/durable/managed.rs"
+symbols = [
+    "ManagedActionJournal::open",
+    "ManagedActionJournal::append_intent",
+    "ManagedActionJournal::recheck_intent",
+    "ManagedActionJournal::append_observed",
+]
+assumptions = [
+    "The scripted JournalSegment supplies one original prepared image, exact length, bounded reads and acknowledged SyncAll. It does not implement a real filesystem, native contention, crash or persistency.",
+    "The independent literal claim, source and child facts are fixture inputs. Authentication, one-use host retirement, native acknowledgement, effect guards and same-held child provenance are separate.",
+    "The exact selector covers one success specimen. The ordinary fault controls cover short progress, failed barrier, false EOF, semantic reread, cursor restoration and interruption budgets; this selector does not imply their results.",
+]
+gates = ["rust"]
+rust = { file = "src/durable/managed/tests.rs", test = "durable::managed::tests::managed_writer_confirms_exact_literal_chain_on_the_same_segment", oracle = "Run the actual writer from the independently selected 432-byte origin. Check the two exact planned windows against the frozen sequence, heads, extents and claim commitment. Require the original segment to contain the literal chain at 906 and 1149 bytes, two separate guard/write/barrier sequences with read-back outside each guard, the fresh held intent witness and refusal of out-of-phase or repeated append." }

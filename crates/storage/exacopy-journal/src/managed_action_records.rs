@@ -16,6 +16,7 @@ use crate::managed_activation_claim::{ManagedActivationClaimDigest, ManagedActiv
 use crate::{LinuxFileIdentity, OwnerDigest};
 
 mod replay;
+pub(crate) use replay::check_claim;
 
 pub use replay::{
 	ManagedActionBoundary, ManagedActionHistory, ManagedActionReplayError, ManagedActionSelection,
