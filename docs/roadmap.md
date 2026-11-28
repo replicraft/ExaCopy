@@ -114,11 +114,22 @@ now have passing component evidence. All six ordinary journal controls
 passed on all three platforms at `7e5f689`; its two Linux strict failures
 were the combined error's size. At `20d4d6d`, compact retained diagnostics
 cleared all three strict checks, and the expanded native fixture passed
-with 20 exact source hashes and verified cleanup. P-088's separate formal
-record remains pending. The existing exact-origin preparation stays
+with 20 exact source hashes and verified cleanup. P-088's exact Rust
+selector passed at `7e5f689`: all 53 selected Rust transcripts matched,
+with 68 passing records, the same two Kani failures and 97 passing Miri
+checks in the cohort. The existing exact-origin preparation stays
 unchanged; no issuer, managed child causality or recovery authority is
 supplied.
 [Historical records](architecture/managed-action-records.md)
+
+The Windows latest-release controller now has a passing native component
+run at `200b7dc`. Its five cases use synthetic HTTP and publisher keys
+through the real signed install handoff, preserve the incumbent on
+refusal, and require one completion marker after owned cleanup. The
+copied CLI hash matches its separate build receipt. Public non-elevated
+launcher execution, live GitHub delivery and production signing remain
+separate gates.
+[Windows controller result](https://github.com/replicraft/ExaCopy/actions/runs/46183771237)
 
 Local work remains source-only at the maintainer's request. Automatic CI
 provides the runtime results above. The sections below retain earlier outcomes

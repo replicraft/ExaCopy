@@ -75,9 +75,16 @@ retained replay error; all three strict Clippy jobs passed afterward.
 The separate native combined-feature fixture passed at `20d4d6d`, with
 five exact wire tests, the complete selected native case, all 20 selected
 source hashes matching, 16 verified process drains and owned scratch
-confirmed absent. These cases use synthetic child record facts. P-088's
-separately recorded formal Rust gate remains pending.
+confirmed absent. These cases use synthetic child record facts.
 [Native historical reader result](https://github.com/replicraft/ExaCopy/actions/runs/46181856864)
+
+P-088's exact Rust selector passed at `7e5f689`, with one golden test and
+354 other journal tests filtered out. All 53 selected Rust transcripts
+matched the pinned nextest invocation. The cohort recorded 68 passes,
+the two existing Kani failures and 97 passing Miri checks. P-088 covers
+the selected literal codec and logical boundaries, without native or
+issuer credit.
+[Exact formal record](https://github.com/replicraft/ExaCopy/actions/runs/46180372617)
 
 Live use still needs independently current admission, qualified ordinary
 authority, a durable one-use claim, same-held append and independently

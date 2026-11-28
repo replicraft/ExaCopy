@@ -2657,7 +2657,7 @@ requirement_ids = ["R-272"]
 acceptance_ids = ["A-272"]
 invariant_ids = ["INV-026"]
 scope = "Private bounded kind-27/28 payloads and exact selected kind-45 origin, claim and survivor join. The Linux SDK reads the independently selected history through physical EOF under original profile, parent and slot leases, preserving replay and postflight refusals."
-limits = "All six ordinary Rust controls passed on the three native platforms at 7e5f689; the read-only native fixture passed at 20d4d6d. P-088 selects one literal byte specimen and its separate formal record is pending. Historical record agreement establishes no current selector, operational issuer, claim spend, durable intent, child provenance, recovery authority or baseline advancement. The native fixture's child facts are synthetic."
+limits = "All six ordinary Rust controls passed on the three native platforms at 7e5f689; the read-only native fixture passed at 20d4d6d. P-088's exact Rust record passed at 7e5f689 and selects one literal byte specimen. Historical record agreement establishes no current selector, operational issuer, claim spend, durable intent, child provenance, recovery authority or baseline advancement. The native fixture's child facts are synthetic."
 
 [[coverage.evidence]]
 owner = "exacopy-journal"

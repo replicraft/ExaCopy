@@ -154,8 +154,11 @@ the held known-folder parent. Five cases cover signed dry-run and first
 installation, a wrong publisher pin before client creation, a checksum
 mismatch, and a foreign signature under a matching checksum. Refusals
 must preserve the installed bytes, and successful withdrawal and owned
-cleanup precede the captured completion marker. These new cases are
-source-defined; their integrated execution is pending.
+cleanup precede the captured completion marker. All five cases passed
+in the [native `200b7dc` installer run](https://github.com/replicraft/ExaCopy/actions/runs/46183771237).
+The completion marker occurred exactly once after confirmed cleanup,
+and the copied executable matched the independently captured build
+artifact hash. The HTTP responses and publishers were synthetic.
 
 Passing component checks does not qualify the public non-elevated install
 profile, live GitHub delivery, official signed artifacts or launcher
