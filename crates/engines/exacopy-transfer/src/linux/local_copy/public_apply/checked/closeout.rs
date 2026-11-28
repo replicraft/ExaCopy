@@ -1,10 +1,12 @@
 use exacopy_endpoint::JournalSegment;
-use exacopy_endpoint::linux_apply::{ApplyRecord, GuardedCopyJob, LocalApplyAdmission};
+use exacopy_endpoint::linux_apply::{
+	ApplyRecord, GuardedCopyJob, LocalApplyAdmission, PublishedFacts,
+};
 use exacopy_endpoint::linux_job::JobWorkspace;
 use exacopy_endpoint::linux_publication::{FreshReceiptWorkspace, HeldFreshReceipt};
-use exacopy_journal::frame::FrameKind;
+use exacopy_journal::frame::{ChainHead, FrameKind};
 use exacopy_journal::{
-	DurabilityRecorded, DurableJournal, LinuxFileIdentity, LinuxPublicationBarriers,
+	DurabilityRecorded, DurableJournal, LinuxFileIdentity, LinuxPublicationBarriers, OwnerDigest,
 	PublicApplyIntent, PublicationOutcome, PublishObserved, ReceiptCommitted, SyncedFrame,
 };
 use exacopy_model::{CopyBinding, CopyEvent, CopySession};
@@ -15,6 +17,63 @@ use crate::linux::{
 	CopyReceipt, MAX_PUBLIC_APPLY_RECEIPT_BYTES, PublicApplyCommitSelection, PublicApplyReceipt,
 	ReceiptEvidence,
 };
+
+/// Read-only result of one completed child while its original custody is held.
+///
+/// These observations support an independent association check. They supply no
+/// authority to publish, append, reopen, retry, or recreate the held scope.
+#[derive(Debug)]
+pub struct CheckedChildCloseout<'held, 'name> {
+	pub(super) receipt: &'held PublicApplyReceipt<'name>,
+	pub(super) receipt_bytes: &'held [u8],
+	pub(super) terminal: ChainHead,
+	pub(super) binding: CopyBinding,
+	pub(super) published: PublishedFacts,
+}
+
+impl<'held, 'name> CheckedChildCloseout<'held, 'name> {
+	/// Exact typed receipt associated with the confirmed terminal frame.
+	#[must_use]
+	pub const fn receipt(&self) -> &'held PublicApplyReceipt<'name> {
+		self.receipt
+	}
+
+	/// Literal bytes read through the same held receipt after commit.
+	#[must_use]
+	pub const fn receipt_bytes(&self) -> &'held [u8] {
+		self.receipt_bytes
+	}
+
+	/// Original signed child owner commitment.
+	#[must_use]
+	pub const fn owner(&self) -> OwnerDigest {
+		self.receipt.association().owner_digest
+	}
+
+	/// Exact accepted kind-7 head.
+	#[must_use]
+	pub const fn intent(&self) -> ChainHead {
+		self.receipt.intent()
+	}
+
+	/// Exact kind-18 head confirmed at physical EOF.
+	#[must_use]
+	pub const fn terminal(&self) -> ChainHead {
+		self.terminal
+	}
+
+	/// Original model and child attempt binding.
+	#[must_use]
+	pub const fn binding(&self) -> CopyBinding {
+		self.binding
+	}
+
+	/// Checked native publication facts from the same held operation.
+	#[must_use]
+	pub const fn published(&self) -> PublishedFacts {
+		self.published
+	}
+}
 
 const MAX_SUFFIX_BYTES: usize = 4096;
 
@@ -35,7 +94,7 @@ pub(super) struct ReceiptHold<Holder> {
 }
 
 impl<Holder: HeldFreshReceipt> ReceiptHold<Holder> {
-	fn read<R, P, C, A>(&self) -> ReceiptRead<R, Holder::Error, P, C, A> {
+	pub(super) fn read<R, P, C, A>(&self) -> ReceiptRead<R, Holder::Error, P, C, A> {
 		let mut bytes = [0; MAX_PUBLIC_APPLY_RECEIPT_BYTES];
 		self.held
 			.read_exact_receipt(&mut bytes[..self.exact.len()])
@@ -46,10 +105,8 @@ impl<Holder: HeldFreshReceipt> ReceiptHold<Holder> {
 		Ok(bytes)
 	}
 
-	pub(super) fn read_again<R, P, C, A>(
-		&self,
-	) -> Result<(), CheckedCopyError<R, Holder::Error, P, C, A>> {
-		self.read().map(|_| ())
+	pub(super) const fn extent(&self) -> usize {
+		self.exact.len()
 	}
 }
 

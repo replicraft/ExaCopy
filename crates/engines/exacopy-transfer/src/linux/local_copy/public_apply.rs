@@ -31,8 +31,9 @@ mod proposal;
 mod tests;
 
 pub use checked::{
-	CheckedApply, CheckedApplyAuthority, CheckedApplyError, CheckedApplyFence, CheckedCopyError,
-	apply_checked_public_plan,
+	CheckedApply, CheckedApplyAuthority, CheckedApplyError, CheckedApplyFence,
+	CheckedChildCloseout, CheckedCopyError, apply_checked_public_plan,
+	apply_checked_public_plan_with_closeout,
 };
 pub use proposal::{
 	PublicApplyIntentObservation, PublicApplyIntentPreparationError, PublicApplyIntentSelection,

@@ -32,10 +32,11 @@ use planning::{
 pub(super) use protocol::ProtocolError;
 pub(super) use protocol::Publication;
 pub use public_apply::{
-	CheckedApply, CheckedApplyAuthority, CheckedApplyError, CheckedApplyFence, CheckedCopyError,
-	PublicApplyIntentObservation, PublicApplyIntentPreparationError, PublicApplyIntentSelection,
-	PublicApplyStage, PublicApplyStageRequest, apply_checked_public_plan, stage_public_apply,
-	stage_public_apply_and_propose_intent,
+	CheckedApply, CheckedApplyAuthority, CheckedApplyError, CheckedApplyFence,
+	CheckedChildCloseout, CheckedCopyError, PublicApplyIntentObservation,
+	PublicApplyIntentPreparationError, PublicApplyIntentSelection, PublicApplyStage,
+	PublicApplyStageRequest, apply_checked_public_plan, apply_checked_public_plan_with_closeout,
+	stage_public_apply, stage_public_apply_and_propose_intent,
 };
 use records::EntryEvidence;
 

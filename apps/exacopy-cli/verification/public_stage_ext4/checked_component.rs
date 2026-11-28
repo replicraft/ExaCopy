@@ -22,7 +22,7 @@ use exacopy_transfer::linux::{
 	CheckedApplyAuthority, CheckedApplyError, CheckedApplyFence, CheckedCopyError,
 	MAX_LOCAL_COPY_PLAN_BYTES, MAX_PUBLIC_APPLY_RECEIPT_BYTES, PublicApplyIntentObservation,
 	PublicApplyIntentSelection, PublicApplyReceipt, PublicApplyStageRequest,
-	apply_checked_public_plan,
+	apply_checked_public_plan, apply_checked_public_plan_with_closeout,
 };
 use exacopy_transfer::public_plan::admit_single_file_plan;
 use rustix::fs::{self as native_fs, Mode, OFlags};
@@ -36,6 +36,7 @@ const REFUSAL: &str = "fixture denied receipt commit";
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Case {
 	Complete,
+	RefuseParentAssociation,
 	RefuseReceiptCommit,
 }
 
@@ -58,6 +59,9 @@ struct FixtureAuthority<'root> {
 	settled: Cell<bool>,
 	artifacts_at_commit: RefCell<Option<CommitArtifacts>>,
 }
+
+#[derive(Debug, Eq, PartialEq)]
+struct ParentAssociationRefused;
 
 struct CommitArtifacts {
 	receipt: Snapshot,
@@ -179,7 +183,11 @@ fn environment(root: &DestinationRoot) -> io::Result<ApplyProcessCrashEnvironmen
 }
 
 pub(super) fn exercise() {
-	for case in [Case::Complete, Case::RefuseReceiptCommit] {
+	for case in [
+		Case::Complete,
+		Case::RefuseParentAssociation,
+		Case::RefuseReceiptCommit,
+	] {
 		let fixture = Fixture::new();
 		exercise_case(&fixture, case);
 		fixture.finish();
@@ -251,12 +259,52 @@ fn exercise_case(fixture: &Fixture, case: Case) {
 		settled: Cell::new(false),
 		artifacts_at_commit: RefCell::new(None),
 	};
-	let result = apply_checked_public_plan(roots, request, selection, &authority, &mut buffer());
+	let mut lent_closeout = None;
+	let result = match case {
+		Case::Complete => {
+			apply_checked_public_plan(roots, request, selection, &authority, &mut buffer())
+		}
+		Case::RefuseParentAssociation => apply_checked_public_plan_with_closeout(
+			roots,
+			request,
+			selection,
+			&authority,
+			&mut buffer(),
+			|closeout| {
+				assert!(authority.settled.get());
+				assert_eq!(Some(closeout.owner()), authority.owner.get());
+				assert_eq!(closeout.intent(), authority.fence.get().unwrap().head());
+				assert_eq!(closeout.binding(), authority.binding);
+				assert_eq!(Some(closeout.published()), authority.rename.get());
+				let at_commit = authority.artifacts_at_commit.borrow();
+				let artifact = &at_commit.as_ref().unwrap().receipt.bytes;
+				let decoded = PublicApplyReceipt::decode(artifact).unwrap();
+				assert_eq!(closeout.receipt(), &decoded);
+				assert_eq!(closeout.receipt_bytes(), artifact.as_slice());
+				let observation = (closeout.receipt_bytes().to_vec(), closeout.terminal());
+				assert!(lent_closeout.replace(observation).is_none());
+				Err::<(), _>(ParentAssociationRefused)
+			},
+		)
+		.map(|(child, association)| {
+			assert_eq!(association, Err(ParentAssociationRefused));
+			child
+		}),
+		Case::RefuseReceiptCommit => apply_checked_public_plan_with_closeout(
+			roots,
+			request,
+			selection,
+			&authority,
+			&mut buffer(),
+			|_| panic!("unconfirmed child closeout reached the projection"),
+		)
+		.map(|(child, ())| child),
+	};
 	assert_eq!(authority.job_creates.get(), 1);
 	assert!(authority.settled.get());
 	let original = authority.artifacts_at_commit.borrow_mut().take().unwrap();
 	let terminal = match case {
-		Case::Complete => Some(result.unwrap()),
+		Case::Complete | Case::RefuseParentAssociation => Some(result.unwrap()),
 		Case::RefuseReceiptCommit => {
 			assert!(matches!(
 				result,
@@ -328,6 +376,12 @@ fn exercise_case(fixture: &Fixture, case: Case) {
 	}
 	assert!(seen_intent);
 	assert_eq!(frames.offset(), u64::try_from(journal.bytes.len()).unwrap());
+	if case == Case::RefuseParentAssociation {
+		let (lent_receipt, lent_terminal) = lent_closeout.unwrap();
+		assert_eq!(lent_receipt, artifact.bytes);
+		assert_eq!(final_kind, Some(FrameKind::ReceiptCommitted));
+		assert_eq!(lent_terminal, frames.head());
+	}
 	if let Some(terminal) = terminal {
 		let tail = journal
 			.bytes

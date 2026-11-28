@@ -8,7 +8,7 @@ use exacopy_endpoint::linux_apply::{
 use exacopy_endpoint::linux_copy::{
 	CopyDestinationView, CopySource, PublishableStageDirectory as _,
 };
-use exacopy_endpoint::linux_job::JobWorkspace;
+use exacopy_endpoint::linux_job::{JobBootstrapRoot, JobWorkspace};
 use exacopy_journal::frame::{ChainHead, FrameKind};
 use exacopy_journal::{
 	DurableJournal, DurableJournalError, LinuxFileIdentity, OwnerDigest, OwnerTimestamp,
@@ -28,6 +28,7 @@ mod closeout;
 mod error;
 mod prepare;
 
+pub use closeout::CheckedChildCloseout;
 pub use error::{CheckedApplyError, CheckedCopyError};
 
 /// A completed checked publication and receipt from one original held invocation.
@@ -109,18 +110,21 @@ pub trait CheckedApplyAuthority: LocalApplyAdmission {
 	fn bind_settled(&self, facts: PublishedFacts) -> Result<(), Self::Error>;
 }
 
-type Cause<'root, S, D, J, A> = CheckedCopyError<
+type CopyJob<'root, D> = <D as JobBootstrapRoot<'root>>::Job;
+type Cause<'root, S, D, A> = CheckedCopyError<
 	<S as exacopy_endpoint::linux_copy::CopySourceRoot>::Error,
 	<D as CopyDestinationView>::Error,
-	<J as exacopy_endpoint::linux_copy::CopyWorkspace>::PublishError,
+	<CopyJob<'root, D> as exacopy_endpoint::linux_copy::CopyWorkspace>::PublishError,
 	<D as GuardedJobRoot<'root>>::CreateError,
 	<A as CheckedApplyAuthority>::Error,
 >;
-type Failure<'root, S, D, J, A> =
-	CheckedApplyError<Cause<'root, S, D, J, A>, <J as GuardedCopyJob>::CheckedPublishError>;
-type ApplyResult<'root, 'name, S, D, J, A> =
-	Result<CheckedApply<'name>, Failure<'root, S, D, J, A>>;
-type PreparedResult<'root, S, D, J, A, Run> = Result<Run, Failure<'root, S, D, J, A>>;
+type Failure<'root, S, D, A> = CheckedApplyError<
+	Cause<'root, S, D, A>,
+	<CopyJob<'root, D> as GuardedCopyJob>::CheckedPublishError,
+>;
+type ApplyResult<'root, S, D, A, Output> = Result<Output, Failure<'root, S, D, A>>;
+type CloseoutResult<'root, 'name, S, D, A, Output> =
+	ApplyResult<'root, S, D, A, (CheckedApply<'name>, Output)>;
 
 /// Executes one approved checked Linux create-new operation under held capabilities.
 /// This engine consumes runtime authority and evidence supplied by a trusted application.
@@ -135,7 +139,7 @@ pub fn apply_checked_public_plan<'root, 'name, S, D, J, A>(
 	selection: PublicApplyIntentSelection,
 	authority: &A,
 	scratch: &mut [u8],
-) -> ApplyResult<'root, 'name, S, D, J, A>
+) -> ApplyResult<'root, S, D, A, CheckedApply<'name>>
 where
 	S: ExactSourceRoot<Source: CopySource<Identity = J::Identity, Metadata = J::Metadata>>,
 	D: CopyDestinationView
@@ -144,23 +148,49 @@ where
 	J::Segment: JournalSegment,
 	A: CheckedApplyAuthority,
 {
-	let execute = prepare_checked_public_plan::<S, D, J, A>(
+	apply_checked_public_plan_with_closeout::<S, D, J, A, ()>(
 		roots,
 		request,
 		selection,
 		authority,
 		scratch,
-		|closeout: CheckedChildCloseout<'_, 'name>| CheckedApply {
-			receipt: *closeout.receipt,
-			terminal: closeout.terminal.head(),
-		},
-	)?;
-	execute()
+		|_| (),
+	)
+	.map(|(child, ())| child)
 }
 
-struct CheckedChildCloseout<'held, 'name> {
-	receipt: &'held PublicApplyReceipt<'name>,
-	terminal: &'held SyncedFrame,
+/// Executes one checked apply and lends its original held closeout to the caller.
+///
+/// All child success checks finish before the one callback. The original
+/// publication, job, signed records, receipt and journal remain held during it.
+/// Holding them supplies no later custody observation. The caller retains its
+/// parent scope and independently rechecks association, custody and current
+/// admission before any parent effect. Its output remains separate from the
+/// completed child result.
+///
+/// # Errors
+/// Reports the same child refusal or incomplete effect as [apply_checked_public_plan].
+/// A refused or incomplete child does not invoke the callback.
+pub fn apply_checked_public_plan_with_closeout<'root, 'name, S, D, J, A, Output>(
+	roots: PlanningRoots<'root, S, D>,
+	request: PublicApplyStageRequest<'_, '_, 'name>,
+	selection: PublicApplyIntentSelection,
+	authority: &A,
+	scratch: &mut [u8],
+	finish: impl for<'held> FnOnce(CheckedChildCloseout<'held, 'name>) -> Output,
+) -> CloseoutResult<'root, 'name, S, D, A, Output>
+where
+	S: ExactSourceRoot<Source: CopySource<Identity = J::Identity, Metadata = J::Metadata>>,
+	D: CopyDestinationView
+		+ GuardedJobRoot<'root, Job = J, Error = <D as CopyDestinationView>::Error>,
+	J: GuardedCopyJob + JobWorkspace<Error = <D as CopyDestinationView>::Error>,
+	J::Segment: JournalSegment,
+	A: CheckedApplyAuthority,
+{
+	let execute = prepare_checked_public_plan::<S, D, J, A, Output>(
+		roots, request, selection, authority, scratch, finish,
+	)?;
+	execute()
 }
 
 struct AdmittedApply<'name, Source> {
@@ -172,14 +202,14 @@ struct AdmittedApply<'name, Source> {
 
 // Retains the original admitted source and exact scratch. The ordinary caller
 // executes this immediately. Bootstrap still performs its own readiness checks.
-fn prepare_checked_public_plan<'root, 'name, S, D, J, A>(
+fn prepare_checked_public_plan<'root, 'name, S, D, J, A, Output>(
 	roots: PlanningRoots<'root, S, D>,
 	request: PublicApplyStageRequest<'_, '_, 'name>,
 	selection: PublicApplyIntentSelection,
 	authority: &A,
 	scratch: &mut [u8],
-	finish: impl for<'held> FnOnce(CheckedChildCloseout<'held, 'name>) -> CheckedApply<'name>,
-) -> PreparedResult<'root, S, D, J, A, impl FnOnce() -> ApplyResult<'root, 'name, S, D, J, A>>
+	finish: impl for<'held> FnOnce(CheckedChildCloseout<'held, 'name>) -> Output,
+) -> ApplyResult<'root, S, D, A, impl FnOnce() -> CloseoutResult<'root, 'name, S, D, A, Output>>
 where
 	S: ExactSourceRoot<Source: CopySource<Identity = J::Identity, Metadata = J::Metadata>>,
 	D: CopyDestinationView
@@ -197,7 +227,7 @@ where
 	let admitted = observe_current(&request, selection, authority, request.profile.created)
 		.map_err(PreIntent)?;
 	Ok(move || {
-		execute_checked_public_plan::<S, D, J, A>(
+		execute_checked_public_plan::<S, D, J, A, Output>(
 			roots,
 			request,
 			selection,
@@ -214,15 +244,15 @@ where
 	})
 }
 
-fn execute_checked_public_plan<'root, 'name, S, D, J, A>(
+fn execute_checked_public_plan<'root, 'name, S, D, J, A, Output>(
 	roots: PlanningRoots<'root, S, D>,
 	request: PublicApplyStageRequest<'_, '_, 'name>,
 	selection: PublicApplyIntentSelection,
 	authority: &A,
 	scratch: &mut [u8],
 	preflight: AdmittedApply<'name, S::Source>,
-	finish: impl for<'held> FnOnce(CheckedChildCloseout<'held, 'name>) -> CheckedApply<'name>,
-) -> ApplyResult<'root, 'name, S, D, J, A>
+	finish: impl for<'held> FnOnce(CheckedChildCloseout<'held, 'name>) -> Output,
+) -> CloseoutResult<'root, 'name, S, D, A, Output>
 where
 	S: ExactSourceRoot<Source: CopySource<Identity = J::Identity, Metadata = J::Metadata>>,
 	D: CopyDestinationView
@@ -283,7 +313,7 @@ where
 	let (seal_frame, recorded) =
 		prepare::record_seal(&seal, &mut journal, authority).map_err(PreIntent)?;
 	let owner = pins.owner_digest();
-	let check_scope = || -> Result<(), Cause<'root, S, D, J, A>> {
+	let check_scope = || -> Result<(), Cause<'root, S, D, A>> {
 		roots
 			.source
 			.recheck_exact_regular_name(plan.source().component, &source)
@@ -353,7 +383,7 @@ where
 		Some(CopyEffect::PublishNoClobber(permit)) => permit,
 		_ => return Err(IntentUnconfirmed(CheckedCopyError::Binding)),
 	};
-	let preflight = || -> Result<CheckedApplyFence, Cause<'root, S, D, J, A>> {
+	let preflight = || -> Result<CheckedApplyFence, Cause<'root, S, D, A>> {
 		check_scope()?;
 		observe_current(&request, selection, authority, intent_time)?;
 		journal
@@ -394,7 +424,7 @@ where
 	)
 	.map_err(Published)?;
 	held.recheck_published().map_err(PublishedCustody)?;
-	finished.receipt_hold.read_again().map_err(Published)?;
+	let literal_receipt = finished.receipt_hold.read().map_err(Published)?;
 	pins.recheck(&job, &request).map_err(Published)?;
 	journal
 		.confirm_current_suffix(&finished.terminal, &finished.terminal, &mut [])
@@ -406,11 +436,19 @@ where
 		})?;
 	closeout::model_observation(&mut session, binding, CopyEvent::ReceiptRecorded)
 		.map_err(Published)?;
-	// Project success before the original job, receipt and published target are dropped.
-	Ok(finish(CheckedChildCloseout {
-		receipt: &finished.receipt,
-		terminal: &finished.terminal,
-	}))
+	// Lend the final literal receipt while the checked custody is still held.
+	let child = CheckedApply {
+		receipt: finished.receipt,
+		terminal: finished.terminal.head(),
+	};
+	let output = finish(CheckedChildCloseout {
+		receipt: &child.receipt,
+		receipt_bytes: &literal_receipt[..finished.receipt_hold.extent()],
+		terminal: child.terminal,
+		binding,
+		published,
+	});
+	Ok((child, output))
 }
 
 fn observe_current<R, S, P, C, A: CheckedApplyAuthority>(
