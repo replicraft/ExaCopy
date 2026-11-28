@@ -12,11 +12,16 @@ declared feature matrices. These results do not qualify public retained-range
 reuse, restart recovery, or power-loss durability.
 [Exact native cohort](https://github.com/replicraft/ExaCopy/actions/runs/46198268492)
 
-The earlier `3a85356` formal archive contains 68 passing records, the same two
-P-020 and P-083 Kani failures, and 97 passing Miri checks. All 53 selected Rust
-transcripts and all 70 registered gate identities and inputs match the
-previous cohort. These results precede the new managed execution SDK.
-[Exact formal archive](https://github.com/replicraft/ExaCopy/actions/runs/46193452614/artifacts/15283847280)
+The exact `dabb9cd` formal archive contains 71 passing records, the same two
+P-020 and P-083 Kani failures, and 97 passing Miri checks. All 56 selected Rust
+checks passed, including the three new managed byte oracles. The first
+`d16c8cf` archive retained 69 passes and four failures: P-090 and P-091 stopped
+at the native adapter compilation errors, alongside the two existing Kani
+failures. P-089 passed in both cohorts. The corrected cohort preserves all
+73 registered gate identities and inputs while executing P-090 and P-091.
+This establishes their selected byte checks, not positive native SDK execution.
+[First integrated formal archive](https://github.com/replicraft/ExaCopy/actions/runs/46196873040/artifacts/15284713251) ·
+[Corrected formal archive](https://github.com/replicraft/ExaCopy/actions/runs/46198268492/artifacts/15285568674)
 
 The ordinary Linux apply SDK now uses the private capability-bound grant
 implementation while retaining its concrete public API. At `2a2f033`, all
@@ -146,8 +151,8 @@ before the ordinary child job and confirms kind 28 from the same held
 child closeout. At `dabb9cd`, its 40 selected Linux unit and component cases
 passed with zero skips or failures, and all 103 source fingerprints matched
 before and after execution. Feature compilation and strict Clippy passed.
-P-089 through P-091 define exact Rust byte checks; their formal capture is
-separate from this native CI attendance.
+The exact Rust byte checks for P-089 through P-091 also passed in the
+separately captured formal archive above.
 Independently administered operational enrollment and retirement,
 a positive composed native run on the eligible ARM64 ext4 profile,
 process-crash and power-loss evidence remain open.

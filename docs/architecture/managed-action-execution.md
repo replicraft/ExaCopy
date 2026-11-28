@@ -154,6 +154,16 @@ results; retain the separately captured formal records at their own revisions.
 [Journal inventory](../../crates/storage/exacopy-journal/verification/obligations.toml) ·
 [SDK inventory](../../apps/exacopy-cli/verification/obligations.toml)
 
+The separately verified `dabb9cd` formal archive records each P-089, P-090
+and P-091 selector as one passing Rust test. All 56 registered Rust selectors
+passed. The cohort contains 71 passing records, 97 passing Miri checks and
+the two existing P-020 and P-083 Kani failures. The earlier `d16c8cf` archive
+retains P-089's pass and the P-090/P-091 compilation failures before test
+attendance. These byte oracles establish neither host retirement nor native
+effect qualification.
+[Corrected formal archive](https://github.com/replicraft/ExaCopy/actions/runs/46198268492/artifacts/15285568674) ·
+[First integrated formal archive](https://github.com/replicraft/ExaCopy/actions/runs/46196873040/artifacts/15284713251)
+
 The first integrated `d16c8cf` Linux run stopped before executing the new
 SDK controls: one journal delegation selected an inherent method instead
 of its guarded trait, and four native error conversions did not compile.
